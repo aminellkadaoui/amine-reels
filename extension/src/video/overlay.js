@@ -1035,6 +1035,43 @@
   }
   var scrollQueued = false;
 
+  // Instagram's big "paused" play icon in the middle of the video: made invisible (it covers the frame in screenshots).
+  // Only that icon: a small element with an icon, centred on a paused video, inside the video's own box. Nothing else
+  // is touched; the click on the video still plays / pauses as before (only the icon's look is hidden).
+  function hidePauseIcons() {
+    if (document.hidden) return;
+    var vids = document.getElementsByTagName('video');
+    for (var i = 0; i < vids.length; i++) {
+      var v = vids[i];
+      if (!v.paused) continue;
+      var r = v.getBoundingClientRect();
+      if (r.width < 120 || r.height < 120 || r.bottom < 0 || r.top > innerHeight) continue;
+      // the video's own box: the highest ancestor that is still the size of the video
+      var box = v;
+      for (var n = v.parentElement, k = 0; n && k < 10; n = n.parentElement, k++) {
+        var b = n.getBoundingClientRect();
+        if (Math.abs(b.width - r.width) > 4 || Math.abs(b.height - r.height) > 4) break;
+        box = n;
+      }
+      if (box === v) continue;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, lim = Math.min(160, r.width * 0.45);
+      var svgs = box.getElementsByTagName('svg');
+      for (var j = 0; j < svgs.length; j++) {
+        var top = null;
+        for (var e = svgs[j]; e && e !== box; e = e.parentElement) {
+          var q = e.getBoundingClientRect();
+          if (q.width > lim || q.height > lim) break;
+          if (Math.abs(q.left + q.width / 2 - cx) > 12 || Math.abs(q.top + q.height / 2 - cy) > 12) break;
+          top = e;
+        }
+        if (top && !top.hasAttribute('data-ar-hide')) {
+          top.setAttribute('data-ar-hide', '');
+          top.style.setProperty('opacity', '0', 'important');
+        }
+      }
+    }
+  }
+
   function init() {
     if (!document.documentElement) return;
     ensureFontFace();
@@ -1082,6 +1119,8 @@
       try { ensureRoom(true); } catch (e) {}   // Instagram's post window animates in: measure again once it settled
       requestTick();                           // the bar under the reel shows as soon as its room is decided
     }, 1500);
+    setInterval(hidePauseIcons, 250);
+    document.addEventListener('pause', function () { setTimeout(hidePauseIcons, 0); }, { capture: true, passive: true });
     scan();
   }
 
