@@ -37,6 +37,7 @@
     pin: 'M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z',
     minus: 'M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z',
     download: 'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z',
+    camera: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z',
     plus: 'M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z'
   };
 
@@ -563,6 +564,7 @@
       h('span', 'sep sep1'), h('span', 'time', null, ['0:00 / 0:00']),
       h('span', 'sp'),
       h('button', 'spd', { type: 'button' }, ['1×']),
+      btn('shotb', 'camera', ''),
       h('span', 'sep sep2'),
       btn('muteb', 'vol', ''),
       slider('vol', ''),
@@ -577,7 +579,7 @@
     ui = {
       play: q('.playb'), back: q('.backb'), fwd: q('.fwdb'), fbk: q('.fbk'), ffw: q('.ffw'),
       time: q('.time'), spd: q('.spd'), mute: q('.muteb'), row: q('.row'),
-      loop: q('.loopb'),
+      loop: q('.loopb'), shot: q('.shotb'),
       scrub: q('.scrub'), buf: q('.scrub .buf'), prog: q('.scrub .prog'), knob: q('.scrub .knob'),
       vol: q('.vol'), volProg: q('.vol .prog'), volKnob: q('.vol .knob')
     };
@@ -609,6 +611,7 @@
     ui.spd.addEventListener('wheel', function (e) { e.preventDefault(); e.stopPropagation(); A.speed(e.deltaY < 0 ? 'up' : 'down'); }, { passive: false });
     on(ui.mute, A.mute);
     on(ui.loop, function () { A.loop(); });
+    on(ui.shot, snapFrame);
 
     dragSlider(ui.scrub, function (ratio) {
       if (!target) return;
@@ -626,7 +629,7 @@
   function paintLabels() {
     var set = function (el, key) { if (!el) return; var t = T(key); el.title = t; if (el.tagName === 'BUTTON') el.setAttribute('aria-label', t); };
     set(ui.play, 'vc.play'); set(ui.back, 'vc.back'); set(ui.fwd, 'vc.fwd'); set(ui.fbk, 'vc.fbk'); set(ui.ffw, 'vc.ffw');
-    set(ui.mute, 'vc.mute'); set(ui.vol, 'vc.volume'); set(ui.loop, 'vc.loop'); set(ui.scrub, 'vc.scrub');
+    set(ui.mute, 'vc.mute'); set(ui.vol, 'vc.volume'); set(ui.loop, 'vc.loop'); set(ui.shot, 'vc.shot'); set(ui.scrub, 'vc.scrub');
     if (ui.spd) { ui.spd.title = T('vc.speedTitle'); ui.spd.setAttribute('aria-label', T('vc.speed')); }
     if (dlBtn) { dlBtn.title = T('app.download'); dlBtn.setAttribute('aria-label', T('app.download')); }
     if (toastEl) toastEl.setAttribute('dir', I.dir());
@@ -704,6 +707,27 @@
   }
   // The bar has its own strip under the reel (room made, or the reel already leaves it): no hover needed.
   // Stories (/stories/<user>/<pk>/): Instagram's own story controls stay; the extension shows only a download button.
+  // screenshot: the current frame at the video's own size (not the screen), saved as PNG; nothing on top of it
+  function snapFrame() {
+    var v = target;
+    if (!v || !v.videoWidth) return;
+    try {
+      var c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob) { toast(T('vc.t.shotFail')); return; }
+        var m = location.pathname.match(/\/(?:p|reel|reels)\/([^/?#]+)/);
+        var t = v.currentTime || 0, mm = Math.floor(t / 60), ss = t - mm * 60;
+        var name = (m ? m[1] : 'instagram') + '_' + mm + 'm' + (ss < 10 ? '0' : '') + ss.toFixed(2).replace('.', 's') + '.png';
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a'); a.href = url; a.download = name;
+        document.documentElement.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        toast(T('vc.t.shot'));
+      }, 'image/png');
+    } catch (e) { toast(T('vc.t.shotFail')); }
+  }
   function storyPage() { return /^\/stories\//.test(location.pathname); }
   function storyPk() { var m = location.pathname.match(/^\/stories\/([^/]+)\/(\d+)/); return m ? { user: m[1], pk: m[2] } : null; }
   function hideDl() { if (last.dl) { dlBtn.classList.remove('on'); last.dl = false; last.dlPos = ''; } }
@@ -1054,11 +1078,21 @@
         box = n;
       }
       if (box === v) continue;
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, lim = Math.min(160, r.width * 0.45);
-      var svgs = box.getElementsByTagName('svg');
-      for (var j = 0; j < svgs.length; j++) {
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, lim = Math.min(180, r.width * 0.5);
+      // the icon is an <svg> (reels) or a picture drawn as a background image (post window: 135 px triangle)
+      var marks = [], all = box.getElementsByTagName('*');
+      for (var a = 0; a < all.length && a < 600; a++) {
+        var el = all[a];
+        if (el.tagName === 'svg') { marks.push(el); continue; }
+        if (el.tagName === 'DIV' || el.tagName === 'SPAN' || el.tagName === 'I') {
+          var bq = el.getBoundingClientRect();
+          if (bq.width < 20 || bq.width > lim || bq.height > lim) continue;
+          if (/url\(/.test(getComputedStyle(el).backgroundImage)) marks.push(el);
+        }
+      }
+      for (var j = 0; j < marks.length; j++) {
         var top = null;
-        for (var e = svgs[j]; e && e !== box; e = e.parentElement) {
+        for (var e = marks[j]; e && e !== box; e = e.parentElement) {
           var q = e.getBoundingClientRect();
           if (q.width > lim || q.height > lim) break;
           if (Math.abs(q.left + q.width / 2 - cx) > 12 || Math.abs(q.top + q.height / 2 - cy) > 12) break;
