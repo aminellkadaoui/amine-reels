@@ -34,6 +34,8 @@ window.ARI18N && window.ARI18N.add({
     'app.f.none': 'لا توجد مجلدات بعد. أنشئ مجلدًا:',
     'app.f.newPh': 'اسم مجلد جديد',
     'app.f.create': 'إنشاء',
+    'app.f.open': 'افتح المجلد (عرض المقاطع وتنزيلها)',
+    'app.f.openAll': 'افتح المكتبة',
     // entry tab + grid header
     'app.brand': 'تحليل الريلز',
     'app.sorted': 'ريلز مرتبة',
@@ -195,6 +197,8 @@ window.ARI18N && window.ARI18N.add({
     'app.f.none': 'No folders yet. Create one:',
     'app.f.newPh': 'New folder name',
     'app.f.create': 'Create',
+    'app.f.open': 'Open the folder (see and download its reels)',
+    'app.f.openAll': 'Open the library',
     'app.brand': 'Reels Analysis',
     'app.sorted': 'Sorted reels',
     'app.entryTitle': 'Reels Analysis: this account’s reels sorted by outlier score (Alt+Shift+R)',

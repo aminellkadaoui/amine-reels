@@ -108,7 +108,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'AR_OPEN_LIBRARY') {
-    chrome.tabs.create({ url: chrome.runtime.getURL('src/ui/library.html') });
+    const f = typeof msg.folder === 'string' && /^[\w-]{1,40}$/.test(msg.folder) ? '#f=' + msg.folder : '';
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/ui/library.html') + f });
     sendResponse({ ok: true });
     return;
   }

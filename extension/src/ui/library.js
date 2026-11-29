@@ -54,6 +54,9 @@
   function load() {
     chrome.storage.local.get([KEY, FKEY], function (o) {
       items = (o && o[KEY]) || []; folders = (o && o[FKEY]) || [];
+      // opened from a reel's folder menu: library.html#f=<folder id> shows that folder
+      var hm = location.hash.match(/^#f=([\w-]+)$/);
+      if (hm && folderById(hm[1])) view = hm[1];
       render();
     });
   }

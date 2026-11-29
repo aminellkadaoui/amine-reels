@@ -221,6 +221,7 @@
       return libSet(arr);
     }).then(refreshSaved);
   }
+  function openLibrary(fid) { try { chrome.runtime.sendMessage({ type: 'AR_OPEN_LIBRARY', folder: fid || '' }); } catch (e) {} }
   function folderMenu(reel) {
     var box = el('div', { class: 'fmenu' }, [el('div', { class: 'fempty', text: T('app.f.loading') })]);
     function paint() {
@@ -229,11 +230,16 @@
         var mine = (r && r.folders) || [];
         box.textContent = '';
         if (!folders.length) box.appendChild(el('div', { class: 'fempty', text: T('app.f.none') }));
+        var lib = x[1];
         folders.forEach(function (f) {
           var cb = el('input', { type: 'checkbox' }); cb.checked = mine.indexOf(f.id) >= 0;
-          cb.addEventListener('change', function () { setReelFolder(reel, f.id, cb.checked); });
-          box.appendChild(el('label', null, [cb, el('span', { text: f.name })]));
+          cb.addEventListener('change', function () { setReelFolder(reel, f.id, cb.checked).then(paint); });
+          var n = lib.filter(function (y) { return (y.folders || []).indexOf(f.id) >= 0; }).length;
+          // open this folder in the library page (see its reels, download them all)
+          var open = btn('arrow-up-right', null, function (e) { e.preventDefault(); e.stopPropagation(); openLibrary(f.id); }, 'sm ghost icon fopen', T('app.f.open'));
+          box.appendChild(el('div', { class: 'frow' }, [el('label', null, [cb, el('span', { class: 'fname', text: f.name }), el('span', { class: 'fcnt num', text: String(n) })]), open]));
         });
+        if (folders.length) box.appendChild(btn('folder-simple', T('app.f.openAll'), function () { openLibrary(''); }, 'sm ghost fall'));
         var inp = el('input', { class: 'field', type: 'text', placeholder: T('app.f.newPh') });
         function create() {
           var name = inp.value.trim(); if (!name) return;
@@ -402,7 +408,11 @@ input,select{font:inherit;color:inherit}
 .entry.on{color:var(--t1);border-top-color:var(--t1)}
 /* folder menu */
 .fmenu{border:1px solid #E3E8EF;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:13px}
-.fmenu label{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;color:#2A2E36}
+.fmenu .frow{display:flex;align-items:center;gap:4px}
+.fmenu label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;color:#2A2E36}
+.fmenu .fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmenu .fcnt{color:#8A919C;font-size:12px}
+.fmenu .fall{align-self:flex-start}
 .fmenu label:hover{background:rgba(15,107,255,.08)}
 .fmenu input[type=checkbox]{accent-color:#0F6BFF;margin:0}
 .fmenu .fnew{display:flex;gap:6px;margin-top:4px}
