@@ -147,7 +147,7 @@
       else {
         var copy = Object.assign({}, reel, { savedAt: Date.now() });
         var t = transcripts[k];
-        if (t && t.ok) copy.transcript = { text: t.text, segments: t.segments || [], lang: t.lang || '', source: t.source || '' };
+        if (t && t.ok) copy.transcript = txForSave(t);
         arr.unshift(copy);
       }
       return libSet(arr);
@@ -159,9 +159,17 @@
     libGet().then(function (arr) {
       var r = arr.find(function (x) { return keyOf(x) === k; });
       if (!r) return;
-      r.transcript = { text: t.text, segments: t.segments || [], lang: t.lang || '', source: t.source || '' };
+      // a fresh fetch replaces the saved copy, so an old wrong-language transcript is overwritten (and marked) on re-open;
+      // but a wrong-language result never replaces a different, good transcript that was saved before
+      if (t.mismatch && r.transcript && r.transcript.text && !r.transcript.mismatch && r.transcript.text !== t.text) return;
+      r.transcript = txForSave(t);
       libSet(arr);
     });
+  }
+  function txForSave(t) {
+    var o = { text: t.text, segments: t.segments || [], lang: t.lang || '', source: t.source || '' };
+    if (t.mismatch) o.mismatch = true;   // other language than the reel: the library does not count it as a transcript
+    return o;
   }
   try {
     chrome.storage.onChanged.addListener(function (ch, area) { if (area === 'local' && ch[LIB_KEY]) refreshSaved(); });
@@ -376,6 +384,11 @@ input,select{font:inherit;color:inherit}
 .txbody .seg-line{display:flex;gap:12px}
 .txbody .ts{color:#0F6BFF;font-size:12px;direction:ltr;flex:none;padding-top:3px;font-weight:500;cursor:pointer}
 .txbody.err{color:#F0464E}
+.txbar .txlang{font-size:11px;font-weight:500;color:#8A919C;margin-inline-start:8px;letter-spacing:.04em}
+.txbody .txmis{margin-top:8px}
+.txbody .err{color:#F0464E;margin-bottom:8px}
+.txbody .txai{margin-top:10px}
+.txbody .txai .muted{color:#8A919C;font-size:13px;line-height:1.7}
 /* mode switch + notice */
 .modesw{margin-inline-start:8px}
 .notice{margin:0 0 16px;padding:10px 14px;border:1px solid #E3E8EF;border-inline-start:3px solid #0F6BFF;border-radius:10px;background:#FFFFFF;color:#2A2E36;font-size:13px}
@@ -832,8 +845,10 @@ input,select{font:inherit;color:inherit}
     var k = keyOf(reel);
     var showTs = false;
     var body = el('div', { class: 'txbody' });
+    // usable = arrived and either in the reel's language or the user chose to see it anyway
+    function usable(t) { return !!(t && t.ok && (!t.mismatch || t.showAnyway)); }
     var copyBtn = btn('copy', null, function () {
-      var t = transcripts[k]; if (!t || !t.ok) return;
+      var t = transcripts[k]; if (!usable(t)) return;
       var txt = showTs && t.segments && t.segments.length
         ? t.segments.map(function (s) { return '[' + fmtTime(s.start) + '] ' + s.text; }).join('\n') : t.text;
       copyText(txt).then(function () { copyBtn.title = T('app.tx.copied'); copyLbl.textContent = T('app.tx.copied'); setTimeout(function () { copyLbl.textContent = T('app.tx.copy'); copyBtn.title = T('app.tx.copyTitle'); }, 1500); });
@@ -842,13 +857,36 @@ input,select{font:inherit;color:inherit}
     var tsBtn = btn('clock', T('app.tx.times'), function () {
       showTs = !showTs; tsBtn.className = 'btn sm' + (showTs ? ' on' : ''); paint();
     }, 'sm', T('app.tx.timesTitle'));
-    var wrap = el('div', { class: 'tx' }, [el('div', { class: 'txbar' }, [el('span', { class: 't', text: T('app.tx.title') }), tsBtn, copyBtn]), body]);
+    var langEl = el('small', { class: 'txlang num', dir: 'ltr', title: T('app.tx.langTitle') });
+    // our own speech-to-text (src/stt, background AR_STT): not for YouTube items
+    var canAi = reel.platform !== 'youtube' && !!(reel.code || reel.url);
+    var aiBtn = btn('waveform', T('app.tx.ai'), function () { runAi(reel, k); }, 'sm', T('app.tx.aiTitle'));
+    if (!canAi) aiBtn.style.display = 'none';
+    var wrap = el('div', { class: 'tx' }, [el('div', { class: 'txbar' }, [el('span', { class: 't' }, [T('app.tx.title'), langEl]), aiBtn, tsBtn, copyBtn]), body]);
+    txPainters[k] = function () { if (wrap.isConnected) paint(); };
+    function aiOffer() {
+      if (!canAi) return;
+      body.appendChild(el('div', { class: 'txai' }, [el('div', { class: 'muted', text: T('app.tx.aiHint') }),
+        el('div', { class: 'txmis' }, [btn('waveform', T('app.tx.ai'), function () { runAi(reel, k); }, 'sm')])]));
+    }
     function paint() {
       var t = transcripts[k];
       body.className = 'txbody'; body.textContent = '';
-      copyBtn.disabled = tsBtn.disabled = !(t && t.ok);
+      copyBtn.disabled = tsBtn.disabled = !usable(t);
+      aiBtn.disabled = !!(t && t.busy);
+      langEl.textContent = t && t.ok && t.lang ? String(t.lang).toUpperCase() : '';
+      wrap.title = t && t.ok ? T(t.source === 'whisper' || t.source === 'groq' ? 'app.tx.srcAi' : 'app.tx.srcIg') : '';
       if (!t) { body.className = 'txbody muted'; body.textContent = T('app.tx.loading'); return; }
-      if (!t.ok) { body.className = 'txbody err'; body.textContent = t.reason || T('app.tx.none'); return; }
+      if (t.busy) { body.className = 'txbody muted'; body.textContent = t.stage ? T('stt.stage.' + t.stage, { p: t.pct || 0 }) : T('app.tx.loading'); return; }
+      if (t.aiErr) body.appendChild(el('div', { class: 'err', text: t.aiErr }));
+      if (!t.ok) { body.appendChild(el('div', { class: 'err', text: t.reason || T('app.tx.none') })); aiOffer(); return; }
+      if (t.mismatch && !t.showAnyway) {
+        body.className = 'txbody muted';
+        body.appendChild(el('div', { text: T('app.tx.mismatch') }));
+        body.appendChild(el('div', { class: 'txmis' }, [btn('eye', T('app.tx.showAnyway'), function () { t.showAnyway = true; paint(); }, 'sm')]));
+        aiOffer();
+        return;
+      }
       if (showTs && t.segments && t.segments.length) {
         t.segments.forEach(function (s) {
           body.appendChild(el('div', { class: 'seg-line' }, [
@@ -861,16 +899,54 @@ input,select{font:inherit;color:inherit}
     paint();
     if (!transcripts[k]) {
       dataCall('getTranscript', reel.code || reel.url).then(function (t) {
+        var cur = transcripts[k];
+        if (cur && (cur.busy || cur.source === 'whisper' || cur.source === 'groq')) return; // our own transcription started or finished first: keep it
         transcripts[k] = t || { ok: false, reason: T('app.tx.empty') };
         attachTranscriptIfSaved(reel, transcripts[k]);
         if (wrap.isConnected) paint();
       }, function (e) {
+        if (transcripts[k] && transcripts[k].busy) return;
         transcripts[k] = { ok: false, reason: errText(e) };
         if (wrap.isConnected) paint();
       });
     }
     return wrap;
   }
+  // ---- our own transcription (background AR_STT → offscreen Whisper or Groq)
+  var txPainters = {};   // key -> repaint of the open transcript panel
+  var sttJobs = {};      // reel code -> transcript key, for progress messages
+  function txRepaint(k) { if (txPainters[k]) txPainters[k](); }
+  function runAi(reel, k) {
+    var prev = transcripts[k];
+    if (prev && prev.busy) return;
+    if (prev && prev.aiErr) { prev = Object.assign({}, prev); delete prev.aiErr; }
+    var code = reel.code || '';
+    transcripts[k] = { busy: true, stage: '', pct: 0 };
+    if (code) sttJobs[code] = k;
+    txRepaint(k);
+    function fail(msg) {
+      transcripts[k] = Object.assign({}, prev || { ok: false, reason: T('app.tx.none') }, { aiErr: msg });
+      if (code) delete sttJobs[code];
+      txRepaint(k);
+    }
+    try {
+      chrome.runtime.sendMessage({ type: 'AR_STT', code: code, url: reel.videoUrl || undefined }, function (r) {
+        if (chrome.runtime.lastError || !r) { fail(T('stt.err.OFFSCREEN_FAILED')); return; }
+        if (!r.ok) { fail(r.message || T('stt.err.' + (r.error || 'TRANSCRIBE_FAILED'))); return; }
+        if (code) delete sttJobs[code];
+        transcripts[k] = { ok: true, text: r.text || '', segments: r.segments || [], lang: r.lang || '', source: r.engine === 'groq' ? 'groq' : 'whisper' };
+        attachTranscriptIfSaved(reel, transcripts[k]);
+        txRepaint(k);
+      });
+    } catch (e) { fail(T('stt.err.OFFSCREEN_FAILED')); }
+  }
+  function sttProgress(msg) {
+    var k = sttJobs[msg.code]; if (!k) return;
+    var t = transcripts[k]; if (!t || !t.busy) return;
+    t.stage = msg.stage; t.pct = Math.round(msg.pct || 0);
+    txRepaint(k);
+  }
+
   function copyText(t) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(fallback);
     return fallback();
@@ -1121,6 +1197,11 @@ input,select{font:inherit;color:inherit}
   function mostVisibleVideo() {
     var best = null, bestA = 0, vh = innerHeight, vw = innerWidth;
     var vids = document.getElementsByTagName('video');
+    // A post window (role=dialog) open over a page (DMs, profile grid, feed): only its videos count. The page's own
+    // videos behind it are covered — following one of them put the stats card on top of the window's reel.
+    var dlgs = document.querySelectorAll('[role="dialog"]'), inDlg = [];
+    for (var d = dlgs.length - 1; d >= 0 && !inDlg.length; d--) inDlg = Array.prototype.slice.call(dlgs[d].getElementsByTagName('video'));
+    if (inDlg.length) vids = inDlg;
     for (var i = 0; i < vids.length; i++) {
       var b = clipRect(vids[i]);   // a carousel slide waiting beside the current one is cut away: not visible
       var w = Math.min(b.right, vw) - Math.max(b.left, 0), h = Math.min(b.bottom, vh) - Math.max(b.top, 0);
@@ -1442,6 +1523,7 @@ input,select{font:inherit;color:inherit}
   // ---------------------------------------------------------------- wiring
   try {
     chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+      if (msg && msg.type === 'AR_STT_PROGRESS') { sttProgress(msg); return; }
       if (msg && msg.type === 'AR_TOGGLE_APP') { toggleGrid(); try { sendResponse({ ok: true, open: state.gridOpen }); } catch (e) {} }
     });
   } catch (e) {}

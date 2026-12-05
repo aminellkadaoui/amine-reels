@@ -37,6 +37,7 @@
     pin: 'M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z',
     minus: 'M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z',
     download: 'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z',
+    copy: 'M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z',
     camera: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z',
     fsIn: 'M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z',
     fsOut: 'M152,96V48a8,8,0,0,1,16,0V88h40a8,8,0,0,1,0,16H160A8,8,0,0,1,152,96ZM96,152H48a8,8,0,0,0,0,16H88v40a8,8,0,0,0,16,0V160A8,8,0,0,0,96,152Zm112,0H160a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V168h40a8,8,0,0,0,0-16ZM96,40a8,8,0,0,0-8,8V88H48a8,8,0,0,0,0,16H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z',
@@ -505,12 +506,13 @@
     '.vol .track{top:12px}',
     '.vol .knob{top:10px}',
     '.sep{width:1px;height:16px;background:' + IG('separator', '219,219,219') + ';margin:0 3px}',
-    // progressive hiding, chosen by measuring the row (see fitRow): volume slider, loop, frame steps, fullscreen, and the time last
+    // progressive hiding, chosen by measuring the row (see fitRow): first the buttons get compact (c), then volume slider, loop, frame steps, the time, and fullscreen last
+    '.c button{min-width:24px;padding:0 2px}', '.c .spd{min-width:32px}', '.c .time{padding:0 3px}', '.c .sep{margin:0 2px}',
     '.h1 .vol,.h1 .sep2{display:none}',
     '.h2 .loopb{display:none}',
     '.h3 .fbk,.h3 .ffw{display:none}',
-    '.h4 .fsb{display:none}',
-    '.h5 .time,.h5 .sep1{display:none}',
+    '.h4 .time,.h4 .sep1{display:none}',
+    '.h5 .fsb{display:none}',
     // Home feed only: the bar sits INSIDE the video at its bottom (Instagram's like/comment row is right under the post),
     // on a soft dark fade, white controls (like Instagram's own video controls).
     '.bar[data-ov]{background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.55));color:#fff;padding:2px 6px 4px}',
@@ -774,29 +776,43 @@
     var req = box.requestFullscreen || box.webkitRequestFullscreen;
     try { var p = req.call(box); if (p && p.catch) p.catch(function () { full = null; }); } catch (e) { full = null; }
   }
+  // Fullscreen = FIT the whole reel on the screen (black around it), never fill/crop.
+  // Instagram sizes the video's boxes with padding / aspect tricks, so sizing the chain is not enough: the video itself is
+  // pinned to the screen (fixed, 100% × 100%, object-fit: contain). Every touched element's inline style is saved whole
+  // and put back exactly on exit.
   function fullChanged() {
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (full && fsEl === full.box && !full.styled.length) {
       full.chain.forEach(function (el) {
+        full.styled.push({ el: el, style: el.getAttribute('style') });
         var st = el.style;
-        full.styled.push({ el: el, w: st.getPropertyValue('width'), wp: st.getPropertyPriority('width'), h: st.getPropertyValue('height'), hp: st.getPropertyPriority('height'),
-          o: st.getPropertyValue('object-fit'), op: st.getPropertyPriority('object-fit'), bg: st.getPropertyValue('background-color'), bgp: st.getPropertyPriority('background-color') });
-        st.setProperty('width', '100%', 'important'); st.setProperty('height', '100%', 'important');
-        if (el === full.video) st.setProperty('object-fit', 'contain', 'important');
+        st.setProperty('transform', 'none', 'important');   // a transform would make "fixed" relative to it
+        if (el === full.video) {
+          ['position:fixed', 'top:0', 'left:0', 'right:auto', 'bottom:auto', 'width:100vw', 'height:100vh', 'max-width:none', 'max-height:none',
+            'min-width:0', 'min-height:0', 'margin:0', 'object-fit:contain', 'object-position:50% 50%', 'z-index:2147483000', 'background-color:#000']
+            .forEach(function (d) { var i = d.indexOf(':'); st.setProperty(d.slice(0, i), d.slice(i + 1), 'important'); });
+        } else {
+          st.setProperty('width', '100%', 'important'); st.setProperty('height', '100%', 'important');
+          st.setProperty('padding', '0', 'important');
+        }
       });
       full.box.style.setProperty('background-color', '#000', 'important');
       if (ui.fs) ui.fs.querySelector('path').setAttribute('d', P.fsOut);
     } else if (!fsEl && full) {
       full.styled.forEach(function (s) {
-        var st = s.el.style;
-        st.setProperty('width', s.w, s.wp); st.setProperty('height', s.h, s.hp);
-        st.setProperty('object-fit', s.o, s.op); st.setProperty('background-color', s.bg, s.bgp);
+        if (s.style == null) s.el.removeAttribute('style'); else s.el.setAttribute('style', s.style);
       });
       full = null;
       if (ui.fs) ui.fs.querySelector('path').setAttribute('d', P.fsIn);
     }
   }
   // screenshot: the current frame at the video's own size (not the screen), saved as PNG; nothing on top of it
+  var copyIcon = false;
+  function setCopyIcon(on) {
+    if (on === copyIcon || !ui || !ui.shot) return;
+    copyIcon = on;
+    var p = ui.shot.querySelector('path'); if (p) p.setAttribute('d', on ? P.copy : P.camera);
+  }
   function snapFrame(copy) {
     var v = target;
     if (!v || !v.videoWidth) return;
@@ -996,7 +1012,7 @@
   }
 
   // measure which items fit (progressive hiding by the row's real width, only when the width changes)
-  var HIDE = ['', 'h1', 'h1 h2', 'h1 h2 h3', 'h1 h2 h3 h4', 'h1 h2 h3 h4 h5'];
+  var HIDE = ['', 'c', 'c h1', 'c h1 h2', 'c h1 h2 h3', 'c h1 h2 h3 h4', 'c h1 h2 h3 h4 h5'];
   function fitRow() {
     for (var i = 0; i < HIDE.length; i++) {
       bar.className = 'bar on ' + HIDE[i];
@@ -1218,6 +1234,12 @@
     }, true);
     window.addEventListener('keyup', onKeyGuard, true);
     window.addEventListener('keypress', onKeyGuard, true);
+    // holding Ctrl / ⌥ / ⌘ turns the camera into a copy icon: a click then copies the frame instead of saving it
+    var modOn = function (e) { setCopyIcon(!!(e.ctrlKey || e.metaKey || e.altKey)); };
+    window.addEventListener('keydown', modOn, true);
+    window.addEventListener('keyup', modOn, true);
+    window.addEventListener('blur', function () { setCopyIcon(false); });
+    window.addEventListener('pointermove', modOn, { capture: true, passive: true });
     window.addEventListener('pointermove', onPointer, { capture: true, passive: true });
     window.addEventListener('mousemove', onPointer, { capture: true, passive: true });
     document.addEventListener('mouseleave', function () { pointer.x = pointer.y = -1; requestTick(); }, { passive: true });

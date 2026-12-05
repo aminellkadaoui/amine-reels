@@ -255,11 +255,21 @@
     ]);
   }
 
+  // a saved transcript in another language than the reel (marked when fetched, or an older save: Arabic post + Latin-only text)
+  // is not counted as the reel's transcript; it gets replaced the next time the reel's transcript panel is opened
+  function txWrongLang(r) {
+    var t = r.transcript; if (!t || !t.text) return false;
+    if (t.mismatch) return true;
+    var letters = function (s, re) { return (String(s || '').replace(/https?:\/\/\S+|[@#]\S+/g, ' ').match(re) || []).length; };
+    var AR = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g, LA = /[A-Za-z\u00C0-\u024F]/g;
+    var ca = letters(r.caption, AR), cl = letters(r.caption, LA), ta = letters(t.text, AR), tl = letters(t.text, LA);
+    return ca >= 8 && ca / (ca + cl) >= 0.3 && tl >= 20 && ta / (ta + tl) < 0.05;
+  }
   // ---- cards
   function card(r) {
     var k = keyOf(r);
     var hot = (r.outlier || 0) >= 3;
-    var hasTx = !!(r.transcript && r.transcript.text);
+    var hasTx = !!(r.transcript && r.transcript.text) && !txWrongLang(r);
     var img = el('img', { src: r.thumb || '', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
     var thumb = el('a', { class: 'thumb', href: r.url, target: '_blank', rel: 'noopener', title: T('l.openReel') }, [
       img,

@@ -1,22 +1,30 @@
 {
   "manifest_version": 3,
   "name": "تحليل الريلز — Reels Analysis",
-  "version": "1.9.16",
+  "version": "1.9.17",
   "description": "Personal Instagram reel research: outlier grid, reel stats, folders, downloads, and full video control.",
   "permissions": [
     "storage",
     "tabs",
     "downloads",
-    "alarms"
+    "alarms",
+    "offscreen"
   ],
   "host_permissions": [
     "https://www.instagram.com/*",
     "https://*.cdninstagram.com/*",
     "https://*.fbcdn.net/*",
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://huggingface.co/*",
+    "https://*.huggingface.co/*",
+    "https://*.hf.co/*",
+    "https://api.groq.com/*"
   ],
   "background": {
     "service_worker": "src/background.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   },
   "action": {
     "default_title": "تحليل الريلز",
@@ -51,6 +59,7 @@
         "lib/phosphor/icons.js",
         "lib/i18n.js",
         "lib/i18n-app.js",
+        "lib/i18n-stt.js",
         "src/data/bridge.js",
         "src/ui/app.js"
       ],

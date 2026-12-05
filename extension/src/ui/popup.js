@@ -108,5 +108,8 @@
     });
   });
 
+  // speech-to-text settings (src/stt/stt-settings.js, strings lib/i18n-stt.js)
+  if (window.ARSttSettings) window.ARSttSettings.mount($('sttBody'));
+
   window.ARP.wire(redraw);
 })();

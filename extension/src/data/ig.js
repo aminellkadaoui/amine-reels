@@ -19,6 +19,8 @@
   const media = new Map();   // code -> normalized Reel (merged)
   const users = new Map();   // lower username -> Profile (+ id)
   const subtitleUrls = new Map(); // code -> [url]
+  const subtitleTracks = new Map(); // code -> [{ url, lang, translated, from }]
+  const originalLang = new Map();   // code -> language of the reel's audio, when Instagram gives it
   const stories = new Map();      // story item pk -> { videoUrl, username }
 
   /* ---------------- helpers ---------------- */
@@ -187,23 +189,143 @@
     media.set(r.code, out);
     return out;
   }
-  function findSubtitleUrls(o, code) {
-    // any string URL under a key that smells like subtitles / transcript / vtt
-    const found = [];
+  // language code → 'ar' / 'en' / 'pt' … (lower case, region dropped); '' when unknown
+  function normLang(s) {
+    if (typeof s !== 'string') return '';
+    const m = s.trim().match(/^([a-zA-Z]{2,3})(?:[_-][a-zA-Z0-9]+)*$/);
+    return m ? m[1].toLowerCase() : '';
+  }
+  function langOfUrl(u) { return normLang((String(u).match(/[?&](?:lang|locale|language)=([a-zA-Z_-]+)/) || [])[1] || ''); }
+  const TRANSLATED_RE = /translat|dubb|(?:^|_)dub(?:$|_)|machine_?gen/i;
+  const LANG_KEY_RE = /(?:^|_)(?:locale|lang|language)(?:_code)?$/i;
+  const ORIG_LANG_KEY_RE = /^(?:original|source|audio|spoken|detected|media|primary)_(?:audio_)?(?:language|lang|locale)(?:_code)?$/i;
+  // the language of the reel's own audio, when Instagram's JSON says it
+  function findOriginalLang(o) {
+    let found = '';
     (function walk(x, depth) {
-      if (!x || typeof x !== 'object' || depth > 6) return;
+      if (found || !x || typeof x !== 'object' || depth > 5) return;
       for (const k in x) {
         const v = x[k];
-        if (typeof v === 'string' && /subtit|vtt|transcri|closed_?caption|caption_?ur[il]/i.test(k) && /^https?:\/\//.test(v)) found.push(v);
-        else if (v && typeof v === 'object' && k !== 'user' && k !== 'owner') walk(v, depth + 1);
+        if (typeof v === 'string' && ORIG_LANG_KEY_RE.test(k) && normLang(v)) { found = normLang(v); return; }
+        if (v && typeof v === 'object' && k !== 'user' && k !== 'owner' && !TRANSLATED_RE.test(k)) walk(v, depth + 1);
       }
     })(o, 0);
-    // DASH manifest text track
+    return found;
+  }
+  // every subtitle / transcript track of one media object, each with its language and a "translated" mark.
+  // Instagram can carry the original-audio track AND machine-translated ones (other locales); the old code took
+  // whichever URL came first, so a translated track (e.g. Italian) could win over the reel's own language.
+  function collectSubtitleTracks(o) {
+    const tracks = [];
+    (function walk(x, depth, translated, pathLang) {
+      if (!x || typeof x !== 'object' || depth > 6) return;
+      // facts that sit next to the URL in the same object: video_subtitles_locale, is_auto_translated, language …
+      let sibLang = '', sibTranslated = false;
+      for (const k in x) {
+        const v = x[k];
+        // a subtitle-named locale (video_subtitles_locale) beats a plain one; the audio-language field is not the track's language
+        if (typeof v === 'string' && LANG_KEY_RE.test(k) && !ORIG_LANG_KEY_RE.test(k) && !/^https?:/.test(v) && normLang(v)) {
+          if (/subtit|caption|vtt|transcri/i.test(k)) sibLang = normLang(v); else if (!sibLang) sibLang = normLang(v);
+        }
+        if (TRANSLATED_RE.test(k) && (v === true || v === 1 || v === 'true')) sibTranslated = true;
+      }
+      for (const k in x) {
+        const v = x[k];
+        if (typeof v === 'string' && /subtit|vtt|transcri|closed_?caption|caption_?ur[il]/i.test(k) && /^https?:\/\//.test(v)) {
+          tracks.push({ url: v, lang: langOfUrl(v) || sibLang || pathLang, translated: translated || sibTranslated || TRANSLATED_RE.test(k) || /translat|dubb/i.test(v), from: k });
+        } else if (v && typeof v === 'object' && k !== 'user' && k !== 'owner') {
+          walk(v, depth + 1, translated || sibTranslated || TRANSLATED_RE.test(k), sibLang || pathLang);
+        }
+      }
+    })(o, 0, false, '');
+    // DASH manifest: one text AdaptationSet per language (lang="…"); read them all, not only the first
     if (typeof o.video_dash_manifest === 'string' && /contentType="text"|mimeType="text\/vtt"/.test(o.video_dash_manifest)) {
-      const m = o.video_dash_manifest.match(/<AdaptationSet[^>]*(?:contentType="text"|mimeType="text\/vtt")[\s\S]*?<BaseURL>([^<]+)<\/BaseURL>/);
-      if (m) found.push(m[1].replace(/&amp;/g, '&'));
+      const sets = o.video_dash_manifest.match(/<AdaptationSet\b[\s\S]*?<\/AdaptationSet>/g) || [];
+      for (const s of sets) {
+        if (!/contentType="text"|mimeType="text\/vtt"/.test(s)) continue;
+        const head = (s.match(/<AdaptationSet\b[^>]*>/) || [''])[0];
+        const b = s.match(/<BaseURL>([^<]+)<\/BaseURL>/);
+        if (!b) continue;
+        const url = b[1].replace(/&amp;/g, '&');
+        const lang = normLang((head.match(/\blang="([^"]+)"/) || [])[1] || '') || langOfUrl(url);
+        const translated = /translat|dubb/i.test(s.replace(/<BaseURL>[\s\S]*?<\/BaseURL>/g, '')) || /translat|dubb/i.test(url);
+        tracks.push({ url, lang, translated, from: 'dash' });
+      }
     }
-    if (found.length) subtitleUrls.set(code, Array.from(new Set((subtitleUrls.get(code) || []).concat(found))));
+    return tracks;
+  }
+  function findSubtitleUrls(o, code) {
+    let tracks = [];
+    try { tracks = collectSubtitleTracks(o); } catch (e) { tracks = []; }
+    try { const ol = findOriginalLang(o); if (ol) originalLang.set(code, ol); } catch (e) { /* ignore */ }
+    if (!tracks.length) return;
+    const prev = subtitleTracks.get(code) || [];
+    for (const t of tracks) {
+      const i = prev.findIndex((p) => p.url === t.url);
+      if (i < 0) prev.push(t);
+      else prev[i] = { url: t.url, lang: prev[i].lang || t.lang, translated: prev[i].translated || t.translated, from: prev[i].from };
+    }
+    subtitleTracks.set(code, prev);
+    subtitleUrls.set(code, prev.map((t) => t.url));
+  }
+  // letters only: is the text Arabic-script or Latin-script? (urls, @names, #tags dropped)
+  function scriptOf(text) {
+    const s = String(text || '').replace(/https?:\/\/\S+|[@#][^\s]+/g, ' ');
+    const ar = (s.match(/[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/g) || []).length;
+    const la = (s.match(/[A-Za-zÀ-ɏ]/g) || []).length;
+    const all = ar + la;
+    if (all < 8) return '';
+    if (ar >= 8 && ar / all >= 0.3) return 'arabic';
+    if (la / all >= 0.8) return 'latin';
+    return 'mixed';
+  }
+  const ARABIC_SCRIPT_LANGS = new Set(['ar', 'ary', 'arz', 'apc', 'acm', 'fa', 'ur', 'ps', 'ku', 'ckb']);
+  // order tracks: original (not translated) first, ranked by the reel's audio language, then the post's script,
+  // then source order; translated tracks only at the very end (they will be marked as a mismatch)
+  function rankTracks(tracks, origLang, capScript) {
+    const score = (t) => {
+      let s = 0;
+      if (t.translated) s -= 1000;
+      if (origLang && t.lang) s += t.lang === origLang ? 100 : -50;
+      if (capScript === 'arabic' && t.lang) s += ARABIC_SCRIPT_LANGS.has(t.lang) ? 40 : -40;
+      return s;
+    };
+    return tracks.map((t, i) => ({ t, i, s: score(t) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.t);
+  }
+  // true when the transcript clearly is not in the reel's language. ctx = { origLang, capScript, capLang }
+  function isMismatch(track, text, ctx) {
+    if (track.translated) return true;
+    if (ctx.origLang && track.lang && track.lang !== ctx.origLang) return true;
+    const txScript = scriptOf(text);
+    if (ctx.capScript === 'arabic' && txScript === 'latin') return true;
+    if (ctx.capScript === 'arabic' && track.lang && !ARABIC_SCRIPT_LANGS.has(track.lang) && txScript !== 'arabic') return true;
+    if (ctx.origLang && ARABIC_SCRIPT_LANGS.has(ctx.origLang) && txScript === 'latin') return true;
+    // both Latin: caption clearly in one European language, transcript clearly in another (e.g. English post, Italian text)
+    if (ctx.capScript === 'latin' && txScript === 'latin' && ctx.capLang) {
+      const g = guessLatinLang(text);
+      if (g && g !== ctx.capLang) return true;
+    }
+    return false;
+  }
+  // rough guess of a Latin-script language from very common words; '' unless one language clearly leads
+  const STOP = {
+    en: 'the and you to of is it that this for with are your if on can be what have just',
+    fr: 'le la les et de des est un une que qui pour pas vous je tu dans avec ce sur',
+    it: 'il la che di e è un una per non sono ti ci questo con della puoi anche',
+    pt: 'o a os as que de do da não é um uma para com você eu isso mais',
+    es: 'el la los las que de y es un una para no con tu por este puedes',
+    de: 'der die das und ist nicht ich du ein eine mit zu auf für sie'
+  };
+  const STOP_SETS = Object.fromEntries(Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(' '))]));
+  function guessLatinLang(text) {
+    const words = String(text || '').toLowerCase().replace(/https?:\/\/\S+|[@#]\S+/g, ' ').match(/[a-zà-öø-ÿ']+/g) || [];
+    if (words.length < 6) return '';
+    const sc = {};
+    for (const w of words) for (const l in STOP_SETS) if (STOP_SETS[l].has(w)) sc[l] = (sc[l] || 0) + 1;
+    const top = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+    if (!top.length || top[0][1] < 3) return '';
+    if (top[1] && top[1][1] * 1.6 > top[0][1]) return '';
+    return top[0][0];
   }
   function ingestUser(o) {
     if (typeof o.username !== 'string') return;
@@ -711,18 +833,36 @@
     const code = parseCode(codeOrUrl) || pageInfo().code;
     if (!code) return { ok: false, reason: tr('openReel') };
     if (!subtitleUrls.has(code)) { try { await getReel(code); } catch (e) { /* keep going */ } }
-    const urls = subtitleUrls.get(code) || [];
-    for (const u of urls) {
+    let tracks = subtitleTracks.get(code) || [];
+    let ctx = { origLang: '', capScript: '', capLang: '' };
+    try {
+      const cap = (media.get(code) || {}).caption || '';
+      ctx = { origLang: originalLang.get(code) || '', capScript: scriptOf(cap), capLang: '' };
+      if (ctx.capScript === 'latin') ctx.capLang = guessLatinLang(cap);
+      tracks = rankTracks(tracks, ctx.origLang, ctx.capScript);
+    } catch (e) { /* keep source order */ }
+    if (!tracks.length) tracks = (subtitleUrls.get(code) || []).map((u) => ({ url: u, lang: langOfUrl(u), translated: false }));
+    let fallback = null;   // first track that parsed but is clearly in another language
+    for (const tk of tracks) {
       try {
-        const res = await _fetch(u, { credentials: 'omit' });
+        const res = await _fetch(tk.url, { credentials: 'omit' });
         if (!res.ok) continue;
         const t = await res.text();
         const segments = parseVtt(t);
         if (segments.length) {
-          return { ok: true, source: 'subtitles', lang: (u.match(/[?&](?:lang|locale)=([a-zA-Z_-]+)/) || [])[1] || '', text: segments.map((s) => s.text).join(' '), segments };
+          const text = segments.map((s) => s.text).join(' ');
+          let bad = false;
+          try { bad = isMismatch(tk, text, ctx); } catch (e) { bad = false; }
+          let lang = tk.lang;
+          if (!lang) { try { const sc = scriptOf(text); lang = sc === 'arabic' ? 'ar' : sc === 'latin' ? guessLatinLang(text) : ''; } catch (e) { lang = ''; } }
+          const out = { ok: true, source: 'subtitles', lang: lang || '', text, segments };
+          if (!bad) return out;
+          if (!fallback) fallback = Object.assign(out, { mismatch: true, translated: !!tk.translated, expected: ctx.origLang || (ctx.capScript === 'arabic' ? 'ar' : ctx.capLang) || '' });
         }
       } catch (e) { /* try next */ }
     }
+    // only tracks in another language: hand it back marked, the panel shows a note and lets the user see it anyway
+    if (fallback) return fallback;
     return { ok: false, reason: tr('noTx') };
   }
 

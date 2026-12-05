@@ -4,6 +4,8 @@
 // 3) AR_DOWNLOAD → download reels' original files exactly as Instagram serves them (chrome.downloads, no re-encode)
 // 4) update notice: unpacked copies never auto-update, so on startup and every 12 h ask GitHub for the latest
 //    release tag (one GET, no user data sent). Newer → badge «جديد» + ar_update for the popup banner.
+// 5) AR_STT → speech-to-text of one reel (local Whisper in an offscreen document, or the user's own Groq key).
+//    Contract and error codes: src/stt/README.md
 
 // ---------------- language (ar_settings.lang: 'auto' | 'ar' | 'en'; auto → browser UI language) ----------------
 const MSG = {
@@ -14,7 +16,25 @@ const MSG = {
     NETWORK_INVALID_REQUEST: 'رابط الفيديو غير صالح', SERVER_FORBIDDEN: 'رفض إنستغرام الرابط (انتهت صلاحيته غالبًا)',
     SERVER_UNAUTHORIZED: 'رفض إنستغرام الرابط (يحتاج تسجيل دخول)', SERVER_BAD_CONTENT: 'الملف غير موجود على الخادم',
     SERVER_FAILED: 'فشل خادم إنستغرام', FILE_NO_SPACE: 'لا توجد مساحة كافية في القرص', FILE_ACCESS_DENIED: 'لا يمكن الكتابة في مجلد التنزيلات',
-    FILE_NAME_TOO_LONG: 'اسم الملف طويل جدًا', USER_CANCELED: 'أُلغي التنزيل', FILE_FAILED: 'تعذّر حفظ الملف'
+    FILE_NAME_TOO_LONG: 'اسم الملف طويل جدًا', USER_CANCELED: 'أُلغي التنزيل', FILE_FAILED: 'تعذّر حفظ الملف',
+    // speech-to-text (AR_STT) error codes — same texts as stt.err.* in lib/i18n-stt.js
+    'stt.BAD_REQUEST': 'الطلب ناقص: لا يوجد رابط فيديو ولا رمز ريل.',
+    'stt.NO_URL': 'لم أجد رابط الفيديو.',
+    'stt.URL_EXPIRED': 'انتهت صلاحية رابط الفيديو. افتح الريل مرة أخرى ثم أعد المحاولة.',
+    'stt.FETCH_FAILED': 'تعذّر تنزيل الفيديو لتفريغه.',
+    'stt.NO_AUDIO': 'لا يوجد صوت في هذا الفيديو، أو تعذّر قراءته.',
+    'stt.NO_SPEECH': 'الصوت صامت، لا يوجد كلام لتفريغه.',
+    'stt.MODEL_DOWNLOAD_FAILED': 'تعذّر تنزيل نموذج التفريغ. تحقّق من الإنترنت ثم أعد المحاولة.',
+    'stt.MODEL_LOAD_FAILED': 'تعذّر تشغيل نموذج التفريغ على هذا الجهاز.',
+    'stt.OUT_OF_MEMORY': 'الذاكرة لا تكفي لهذا النموذج. اختر النموذج السريع أو استعمل Groq.',
+    'stt.TRANSCRIBE_FAILED': 'فشل التفريغ.',
+    'stt.OFFSCREEN_FAILED': 'تعذّر تشغيل محرك التفريغ في الإضافة.',
+    'stt.GROQ_NO_KEY': 'أضف مفتاح Groq الخاص بك أولًا من نافذة الإضافة.',
+    'stt.GROQ_BAD_KEY': 'رفض Groq المفتاح. تحقّق منه أو أنشئ مفتاحًا جديدًا.',
+    'stt.GROQ_RATE_LIMIT': 'وصلت إلى حد Groq المجاني. انتظر قليلًا ثم أعد المحاولة.',
+    'stt.GROQ_TOO_LARGE': 'الملف أكبر مما يقبله Groq (25 ميغابايت).',
+    'stt.GROQ_NETWORK': 'تعذّر الاتصال بـ Groq.',
+    'stt.GROQ_FAILED': 'فشل التفريغ عبر Groq.'
   },
   en: {
     badge: 'NEW', dlRoot: 'Reels Analysis', noReels: 'No reels to download.', notIg: 'Not from Instagram', noUrl: 'Couldn’t find the video link',
@@ -23,7 +43,24 @@ const MSG = {
     NETWORK_INVALID_REQUEST: 'Invalid video link', SERVER_FORBIDDEN: 'Instagram refused the link (it has most likely expired)',
     SERVER_UNAUTHORIZED: 'Instagram refused the link (login needed)', SERVER_BAD_CONTENT: 'The file isn’t on the server',
     SERVER_FAILED: 'Instagram’s server failed', FILE_NO_SPACE: 'Not enough disk space', FILE_ACCESS_DENIED: 'Can’t write to the Downloads folder',
-    FILE_NAME_TOO_LONG: 'File name too long', USER_CANCELED: 'Download canceled', FILE_FAILED: 'Couldn’t save the file'
+    FILE_NAME_TOO_LONG: 'File name too long', USER_CANCELED: 'Download canceled', FILE_FAILED: 'Couldn’t save the file',
+    'stt.BAD_REQUEST': 'Missing video link and reel code.',
+    'stt.NO_URL': 'Couldn’t find the video link.',
+    'stt.URL_EXPIRED': 'The video link has expired. Open the reel again, then retry.',
+    'stt.FETCH_FAILED': 'Couldn’t download the video to transcribe it.',
+    'stt.NO_AUDIO': 'This video has no audio, or it couldn’t be read.',
+    'stt.NO_SPEECH': 'The audio is silent, there is no speech to transcribe.',
+    'stt.MODEL_DOWNLOAD_FAILED': 'Couldn’t download the speech model. Check your connection and retry.',
+    'stt.MODEL_LOAD_FAILED': 'The speech model couldn’t run on this device.',
+    'stt.OUT_OF_MEMORY': 'Not enough memory for this model. Choose the fast model or use Groq.',
+    'stt.TRANSCRIBE_FAILED': 'Transcription failed.',
+    'stt.OFFSCREEN_FAILED': 'Couldn’t start the speech engine.',
+    'stt.GROQ_NO_KEY': 'Add your own Groq key first in the extension popup.',
+    'stt.GROQ_BAD_KEY': 'Groq refused the key. Check it or create a new one.',
+    'stt.GROQ_RATE_LIMIT': 'You reached Groq’s free limit. Wait a little, then retry.',
+    'stt.GROQ_TOO_LARGE': 'The file is larger than Groq accepts (25 MB).',
+    'stt.GROQ_NETWORK': 'Couldn’t reach Groq.',
+    'stt.GROQ_FAILED': 'Transcription through Groq failed.'
   }
 };
 let langNow = 'ar';
@@ -127,6 +164,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'AR_DL_STATUS') {
     const j = jobs.get(msg.jobId);
     sendResponse(j ? { ok: true, ...progressOf(j) } : { ok: false });
+    return;
+  }
+  if (msg.type === 'AR_STT') {
+    sttStart(msg, sender).then(sendResponse, (e) => sendResponse(sttFail('TRANSCRIBE_FAILED', e)));
+    return true;
+  }
+  if (msg.type === 'AR_STT_PROGRESS') { sttRelay(msg, sender); return; }
+  if (msg.type === 'AR_STT_INFO') {
+    sttInfo().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg.type === 'AR_STT_CLEAR') {
+    sttClear(msg.model).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
   }
 });
 
@@ -286,4 +337,150 @@ async function runJob(job) {
     stop();
     setTimeout(() => jobs.delete(job.jobId), 10 * 60 * 1000);
   }
+}
+
+// ---------------- speech-to-text (AR_STT) ----------------
+// The work runs in an offscreen document (src/stt/offscreen.html): a service worker has no AudioContext and no WebGPU
+// in every Chrome version. Jobs run one after another. Settings: chrome.storage.local ar_stt
+// { engine:'local'|'groq', model:'small'|'turbo', language:''|'ar'|…, groqKey }. The key is read here and handed to the
+// offscreen document inside the job message only; it is never logged and never sent anywhere except api.groq.com.
+const STT_DOC = 'src/stt/offscreen.html';
+const STT_IDLE_ALARM = 'ar_stt_idle';
+const STT_IDLE_MIN = 10;                              // close the offscreen document (and free the model's memory) after 10 idle minutes
+const STT_DEFAULTS = { engine: 'local', model: 'turbo', language: '', groqKey: '' };
+const STT_REPOS = { small: 'onnx-community/whisper-small', turbo: 'onnx-community/whisper-large-v3-turbo' };
+const sttJobs = new Map();                            // jobId → { tabId, code }
+let sttQueue = Promise.resolve();
+let sttRunning = 0;
+let docCreating = null;
+
+async function sttSettings() {
+  try { const o = await chrome.storage.local.get('ar_stt'); return Object.assign({}, STT_DEFAULTS, (o && o.ar_stt) || {}); }
+  catch (e) { return Object.assign({}, STT_DEFAULTS); }
+}
+function sttFail(code, e, extra) {
+  const out = { ok: false, error: code, message: tr('stt.' + code) || tr('stt.TRANSCRIBE_FAILED') };
+  if (e) out.detail = String((e && e.message) || e).slice(0, 300);
+  return Object.assign(out, extra || {});
+}
+async function hasDoc() {
+  if (chrome.runtime.getContexts) {
+    const c = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'], documentUrls: [chrome.runtime.getURL(STT_DOC)] });
+    return c.length > 0;
+  }
+  return false;
+}
+async function ensureDoc() {
+  if (await hasDoc()) return;
+  if (!docCreating) {
+    docCreating = chrome.offscreen.createDocument({
+      url: STT_DOC, reasons: ['WORKERS'],
+      justification: 'Runs the Whisper speech-to-text model (WebAssembly / WebGPU) on reel audio the user asked to transcribe.'
+    }).catch((e) => { if (!/single offscreen|already/i.test(String(e && e.message))) throw e; })
+      .finally(() => { docCreating = null; });
+  }
+  await docCreating;
+  for (let i = 0; i < 40; i++) {                       // wait until the module has registered its listener
+    try { const r = await chrome.runtime.sendMessage({ target: 'ar-stt-offscreen', type: 'STT_PING' }); if (r && r.ok) return; } catch (e) { /* not ready */ }
+    await sleep(100);
+  }
+  throw new Error('offscreen document did not answer');
+}
+async function closeDocIfIdle() {
+  if (sttRunning) return;
+  try { if (await hasDoc()) await chrome.offscreen.closeDocument(); } catch (e) { /* already closed */ }
+}
+chrome.alarms.onAlarm.addListener((a) => { if (a && a.name === STT_IDLE_ALARM) closeDocIfIdle(); });
+
+function sttRelay(msg, sender) {
+  if (!sender || !sender.url || sender.url.indexOf(STT_DOC) < 0) return;   // only progress that comes from our offscreen document
+  const j = sttJobs.get(msg.jobId);
+  if (j && j.tabId != null) chrome.tabs.sendMessage(j.tabId, msg).catch(() => {});
+}
+
+// msg: { type:'AR_STT', url?, code?, story?, engine?, model?, language? } — missing fields come from ar_stt settings
+async function sttStart(msg, sender) {
+  await loadLang();
+  const s = await sttSettings();
+  const engine = (msg.engine || s.engine) === 'groq' ? 'groq' : 'local';
+  const model = engine === 'groq'
+    ? ((msg.model || s.model) === 'large' ? 'large' : 'turbo')
+    : ((msg.model || s.model) === 'turbo' ? 'turbo' : 'small');
+  const language = typeof msg.language === 'string' ? msg.language : (s.language || '');
+  const code = typeof msg.code === 'string' ? msg.code : '';
+  if (!msg.url && !code) return sttFail('BAD_REQUEST');
+  if (engine === 'groq' && !String(s.groqKey || '').trim()) return sttFail('GROQ_NO_KEY');
+  const jobId = 'stt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const tabId = sender && sender.tab ? sender.tab.id : null;
+  sttJobs.set(jobId, { tabId, code });
+  const run = sttQueue.then(() => sttRun({ jobId, code, story: !!msg.story, url: msg.url || '', engine, model, language, tabId, groqKey: s.groqKey }));
+  sttQueue = run.catch(() => {});
+  try { return await run; }
+  finally { setTimeout(() => sttJobs.delete(jobId), 60 * 1000); }
+}
+
+async function sttRun(job) {
+  const stop = keepAlive();
+  sttRunning++;
+  try { chrome.alarms.clear(STT_IDLE_ALARM); } catch (e) { }
+  const ctx = { tabId: job.tabId, opened: null, openTried: false };
+  try {
+    let url = job.url;
+    if (!url) {                                        // only a code → ask the Instagram tab for the original mp4
+      const fresh = await freshUrl(ctx, { code: job.code, story: job.story });
+      url = fresh.url;
+      if (!url) return sttFail('NO_URL');
+    }
+    try { await ensureDoc(); } catch (e) { return sttFail('OFFSCREEN_FAILED', e); }
+    const send = (u) => chrome.runtime.sendMessage({
+      target: 'ar-stt-offscreen', type: 'STT_RUN',
+      job: { jobId: job.jobId, code: job.code, url: u, engine: job.engine, model: job.model, language: job.language, groqKey: job.engine === 'groq' ? job.groqKey : '' }
+    });
+    let r = await send(url);
+    if (r && !r.ok && r.error === 'URL_EXPIRED' && job.code) {   // Instagram links expire → one retry with a fresh link
+      const fresh = await freshUrl(ctx, { code: job.code, story: job.story });
+      if (fresh.url && fresh.url !== url) r = await send(fresh.url);
+    }
+    if (!r) return sttFail('OFFSCREEN_FAILED');
+    if (!r.ok) return sttFail(r.error || 'TRANSCRIBE_FAILED', r.detail, r.retryAfter != null ? { retryAfter: r.retryAfter } : null);
+    return { ok: true, engine: r.engine, model: r.model, lang: r.lang || '', text: r.text || '', segments: r.segments || [],
+      device: r.device, duration: r.duration, ms: r.ms, code: job.code };
+  } catch (e) {
+    return sttFail('TRANSCRIBE_FAILED', e);
+  } finally {
+    sttRunning--;
+    if (ctx.opened != null) { try { await chrome.tabs.remove(ctx.opened); } catch (e) { } }
+    try { chrome.alarms.create(STT_IDLE_ALARM, { delayInMinutes: STT_IDLE_MIN }); } catch (e) { }
+    stop();
+  }
+}
+
+// Which models are already downloaded (Cache API is shared by every page of the extension, the worker included).
+async function sttCachedFiles() {
+  const out = { small: 0, turbo: 0 };
+  try {
+    const c = await caches.open('transformers-cache');
+    for (const req of await c.keys()) {
+      for (const k in STT_REPOS) if (req.url.indexOf(STT_REPOS[k] + '/') >= 0 && /\.onnx/.test(req.url)) out[k]++;
+    }
+  } catch (e) { }
+  return out;
+}
+async function sttInfo() {
+  const s = await sttSettings();
+  const files = await sttCachedFiles();
+  return { ok: true, engine: s.engine, model: s.model, language: s.language, hasKey: !!String(s.groqKey || '').trim(),
+    cached: { small: files.small >= 2, turbo: files.turbo >= 2 } };
+}
+async function sttClear(model) {                       // delete downloaded weights (one model, or all when model is empty)
+  let n = 0;
+  try {
+    const c = await caches.open('transformers-cache');
+    for (const req of await c.keys()) {
+      const hit = model ? (STT_REPOS[model] && req.url.indexOf(STT_REPOS[model] + '/') >= 0) : /huggingface\.co|hf\.co/.test(req.url);
+      if (hit && await c.delete(req)) n++;
+    }
+  } catch (e) { return { ok: false }; }
+  try { if (await hasDoc()) await chrome.runtime.sendMessage({ target: 'ar-stt-offscreen', type: 'STT_UNLOAD' }); } catch (e) { }
+  return { ok: true, deleted: n };
 }

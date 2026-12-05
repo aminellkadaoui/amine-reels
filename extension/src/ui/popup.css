@@ -63,3 +63,22 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .seg button { height: 28px; padding: 0 10px; border-radius: 8px; color: #2A2E36; font-size: 13px; }
 .seg button:hover { color: #0F6BFF; }
 .seg button.on { background: #0F6BFF; color: #FFFFFF; }
+
+/* speech-to-text settings (src/stt/stt-settings.js) */
+.sttbody { display: flex; flex-direction: column; gap: 10px; }
+.sttrow { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sttrow .lt, .sttgroq .lt { color: #2A2E36; font-weight: 500; font-size: 13px; }
+.sttrow .seg, .sttrow .sttsel { margin-inline-start: auto; }
+.sttsel { height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid #E3E8EF; background: #FFFFFF; color: #2A2E36; font: inherit; font-size: 13px; }
+.sttsel:hover, .sttsel:focus { border-color: #0F6BFF; outline: none; }
+.sttnote { color: #8A919C; font-size: 12px; line-height: 1.6; }
+.sttline { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.sttline[hidden], .sttgroq[hidden], .sttlink[hidden] { display: none; }
+.sttmuted { color: #8A919C; }
+.sttlink { color: #0F6BFF; font-size: 12px; text-decoration: none; white-space: nowrap; }
+.sttlink:hover { text-decoration: underline; }
+.sttgroq { display: flex; flex-direction: column; gap: 6px; }
+.sttkeyrow { display: flex; align-items: center; gap: 8px; }
+.sttkey { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid #E3E8EF; background: #FFFFFF; color: #2A2E36; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.sttkey:focus { border-color: #0F6BFF; outline: none; }
+.sttkey::placeholder { font-family: 'AR Thmanyah Sans', system-ui, sans-serif; color: #8A919C; }
