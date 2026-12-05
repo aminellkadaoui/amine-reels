@@ -15,6 +15,7 @@
     vol: 'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z',
     mute: 'M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z',
     repeat: 'M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z',
+    fsIn: 'M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z',
     camera: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z',
     download: 'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z'
   };
@@ -29,7 +30,8 @@
       fbk: ['فريم للخلف', 'مع Shift: 10 فريمات'],
       ffw: ['فريم للأمام', 'مع Shift: 10 فريمات'],
       spd: ['أبطأ، أسرع، والرجوع إلى 1×', 'كل ضغطة 0.25، من 0.25× إلى 3×'],
-      shot: ['لقطة للفريم الحالي', 'ملف PNG بجودة المقطع الأصلية، بالزر فقط'],
+      shot: ['لقطة للفريم الحالي', 'ضغطة: ملف PNG بجودة المقطع الأصلية. ومع Ctrl أو ⌘، أو بالزر الأيمن: نسخ إلى الحافظة'],
+      full: ['ملء الشاشة', 'Esc للخروج، والشريط يبقى ظاهرًا'],
       mute: ['كتم الصوت وتشغيله', ''],
       vol: ['مستوى الصوت', 'بالسحب، بلا اختصار'],
       loop: ['تكرار المقطع', 'بالزر فقط'],
@@ -37,7 +39,7 @@
       jump: ['القفز إلى 0% – 90% من الريل', '5 = منتصف الريل'],
       grid: ['فتح شبكة الريلز وإغلاقها', 'ريلز الحساب مرتبة حسب التميّز'],
       tPlay: 'تشغيل', tPause: 'إيقاف مؤقت', tSec: '{x} ث', tFrame: '{x} فريم', tMuted: 'كتم', tVol: 'الصوت {x}',
-      tLoopOn: 'تكرار: يعمل', tLoopOff: 'تكرار: متوقف', tNext: 'الريل التالي', tPrev: 'الريل السابق', tShot: 'حُفظت اللقطة'
+      tLoopOn: 'تكرار: يعمل', tLoopOff: 'تكرار: متوقف', tNext: 'الريل التالي', tPrev: 'الريل السابق', tShot: 'حُفظت اللقطة', tCopy: 'نُسخت اللقطة، الصقها في أي مكان', clip: 'في الحافظة — جاهزة للصق', tFull: 'ملء الشاشة', tFullOff: 'خروج من ملء الشاشة'
     },
     en: {
       eb: 'Under every reel', h: 'Video controls and their shortcuts', or: 'or', click: 'Click', drag: 'Drag',
@@ -48,7 +50,8 @@
       fbk: ['Previous frame', 'With Shift: 10 frames'],
       ffw: ['Next frame', 'With Shift: 10 frames'],
       spd: ['Slower, faster, back to 1×', 'Each press 0.25, from 0.25× to 3×'],
-      shot: ['Screenshot of the current frame', 'PNG in the original video quality, button only'],
+      shot: ['Screenshot of the current frame', 'Click: PNG in the original video quality · Ctrl/⌘+click or right-click: copy to clipboard'],
+      full: ['Fullscreen', 'Esc to exit, the bar stays available'],
       mute: ['Mute / unmute', ''],
       vol: ['Volume', 'Drag, no shortcut'],
       loop: ['Loop', 'Button only'],
@@ -56,7 +59,7 @@
       jump: ['Jump to 0% – 90% of the reel', '5 = the middle of the reel'],
       grid: ['Open / close the reels grid', 'The account’s reels sorted by outlier score'],
       tPlay: 'Play', tPause: 'Paused', tSec: '{x} s', tFrame: '{x} frame', tMuted: 'Muted', tVol: 'Volume {x}',
-      tLoopOn: 'Loop: on', tLoopOff: 'Loop: off', tNext: 'Next reel', tPrev: 'Previous reel', tShot: 'Screenshot saved'
+      tLoopOn: 'Loop: on', tLoopOff: 'Loop: off', tNext: 'Next reel', tPrev: 'Previous reel', tShot: 'Screenshot saved', tCopy: 'Screenshot copied — paste with Ctrl/⌘+V', clip: 'On the clipboard — ready to paste', tFull: 'Fullscreen', tFullOff: 'Exit fullscreen'
     }
   };
 
@@ -73,7 +76,8 @@
     { id: 'fbk', c: 'fbk', keys: [K('↓'), OR, K(',')] },
     { id: 'ffw', c: 'ffw', keys: [K('↑'), OR, K('.')] },
     { id: 'spd', c: 'spd', keys: [K('['), K(']'), K('\\')] },
-    { id: 'shot', c: 'shot', keys: [MS('click')] },
+    { id: 'shot', c: 'shot', keys: [MS('click'), OR, K('Ctrl/⌘'), PLUS, MS('click')] },
+    { id: 'full', c: 'full', keys: [MS('click'), K('Esc')] },
     { id: 'mute', c: 'mute', keys: [K('M')] },
     { id: 'vol', c: 'vol', keys: [MS('drag')] },
     { id: 'loop', c: 'loop', keys: [MS('click')] },
@@ -299,6 +303,16 @@
         fileName.textContent = shotName(); fileSub.textContent = tr('png');
         fileEl.classList.add('in'); toast(tr('tShot'));
         await w(2200, my); fileEl.classList.remove('in'); await w(700, my);
+        // Ctrl/⌘ + click: the same frame goes to the clipboard, no file
+        await press([1, 2], 'shot', my);
+        flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on');
+        fileName.textContent = shotName(); fileSub.textContent = tr('clip');
+        fileEl.classList.add('in'); toast(tr('tCopy'));
+        await w(2200, my); fileEl.classList.remove('in'); await w(700, my);
+      },
+      full: async function (my) {
+        await w(500, my); await press([0], 'full', my); box.classList.add('hw-fsm'); ctl('full').classList.add('act'); toast(tr('tFull')); await w(1800, my);
+        await press([1], null, my); box.classList.remove('hw-fsm'); ctl('full').classList.remove('act'); toast(tr('tFullOff')); await w(1200, my);
       },
       mute: async function (my) {
         await w(500, my); await press([0], 'mute', my); S.muted = true; paint(); toast(tr('tMuted')); await w(1300, my);
@@ -336,6 +350,7 @@
       S.playing = false; S.grid = false; S.loop = false; S.muted = false; S.rate = 1; S.reel = 0;
       if (st.id === 'play' || st.id === 'vol') jobs.push(tween('vol', 1, 600, EASE, my));
       fileEl.classList.remove('in');
+      box.classList.remove('hw-fsm'); ctl('full').classList.remove('act');
       paint();
       if (e.t != null && Math.abs(S.t - e.t) > 1e-3) jobs.push(tween('t', e.t, 700, EASE, my));
       await Promise.all(jobs);

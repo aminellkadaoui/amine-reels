@@ -631,7 +631,9 @@
     ui.spd.addEventListener('wheel', function (e) { e.preventDefault(); e.stopPropagation(); A.speed(e.deltaY < 0 ? 'up' : 'down'); }, { passive: false });
     on(ui.mute, A.mute);
     on(ui.loop, function () { A.loop(); });
-    on(ui.shot, snapFrame);
+    // camera: click = save PNG; Ctrl/⌘/Alt+click or right-click = copy to the clipboard (Mac Ctrl+click arrives as contextmenu)
+    on(ui.shot, function (e) { snapFrame(e.ctrlKey || e.metaKey || e.altKey); });
+    ui.shot.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); snapFrame(true); });
     on(ui.fs, toggleFull);
 
     dragSlider(ui.scrub, function (ratio) {
@@ -795,13 +797,25 @@
     }
   }
   // screenshot: the current frame at the video's own size (not the screen), saved as PNG; nothing on top of it
-  function snapFrame() {
+  function snapFrame(copy) {
     var v = target;
     if (!v || !v.videoWidth) return;
     try {
       var c = document.createElement('canvas');
       c.width = v.videoWidth; c.height = v.videoHeight;
       c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      if (copy) {
+        // ClipboardItem takes a promise, so the write starts inside the click (the browser needs the user's gesture)
+        var png = new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); });
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+          .then(function () { toast(T('vc.t.copied')); }, function () { saveShot(c, v, T('vc.t.copyFail')); }); // copy refused → save the file instead
+        return;
+      }
+      saveShot(c, v, T('vc.t.shot'));
+    } catch (e) { toast(T('vc.t.shotFail')); }
+  }
+  function saveShot(c, v, msg) {
+    try {
       c.toBlob(function (blob) {
         if (!blob) { toast(T('vc.t.shotFail')); return; }
         var m = location.pathname.match(/\/(?:p|reel|reels)\/([^/?#]+)/);
@@ -811,7 +825,7 @@
         var a = document.createElement('a'); a.href = url; a.download = name;
         document.documentElement.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        toast(T('vc.t.shot'));
+        toast(msg);
       }, 'image/png');
     } catch (e) { toast(T('vc.t.shotFail')); }
   }

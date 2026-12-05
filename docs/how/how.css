@@ -75,7 +75,7 @@ html[dir=ltr] #how .hw-keys em.w{direction:ltr}
 #how .hw-knob{position:absolute;top:3px;left:0;width:8px;height:8px;margin-left:-4px;border-radius:999px;background:#fff}
 #how .hw-row{display:flex;align-items:center;gap:0;height:30px}
 #how .hw-row>*{flex-shrink:0}
-#how .hw-b{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:27px;padding:0 3px;border-radius:8px;color:#fff;font-size:12px;line-height:1;font-weight:500;
+#how .hw-b{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:24px;padding:0 2px;border-radius:8px;color:#fff;font-size:12px;line-height:1;font-weight:500;
   transition:transform .18s var(--hw-ease),background-color .3s var(--hw-ease)}
 #how .hw-b svg{width:18px;height:18px;display:block;fill:currentColor}
 #how .hw-b.sm svg{width:14px;height:14px}
@@ -138,3 +138,6 @@ html[dir=ltr] #how .hw-keys em.w{direction:ltr}
 @media (prefers-reduced-motion:reduce) and (max-width:640px){#how .hw-list{grid-template-columns:1fr}}
 #how .hw-cap.notr .hw-m>*{transition:none !important}
 #how .hw-ring.notr{transition:none !important}
+
+/* fullscreen step: the button lights up and the frame gets a blue edge */
+#how .hw-box.hw-fsm{box-shadow:0 0 0 3px var(--hw-blue)}
