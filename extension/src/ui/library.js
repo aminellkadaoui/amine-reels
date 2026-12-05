@@ -14,6 +14,11 @@
   for (k0 in EXTRA) if (!PH[k0]) PH[k0] = EXTRA[k0];
 
   var KEY = 'ar_library', FKEY = 'ar_folders';
+  // the folder list sticks right under the header, whose height grows when a narrow window wraps it to two rows
+  try {
+    var topBar = document.querySelector('.top');
+    if (topBar && window.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.setProperty('--toph', topBar.offsetHeight + 'px'); }).observe(topBar);
+  } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
   var items = [], folders = [];
   var view = 'all';                  // 'all' or a folder id

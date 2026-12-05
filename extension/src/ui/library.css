@@ -42,13 +42,16 @@ main { padding: 24px 32px 48px; }
 .meta { padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .user { font-weight: 500; display: flex; align-items: center; gap: 6px; }
 .user .ic { color: #8A919C; width: 16px; height: 16px; }
+.user > span[dir] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cap { color: #2A2E36; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 39px; }
 .stats { display: flex; gap: 12px; font-size: 13px; color: #2A2E36; flex-wrap: wrap; }
 .stats span { display: inline-flex; align-items: center; gap: 4px; }
 .stats .ic { width: 15px; height: 15px; color: #8A919C; }
 .date { color: #8A919C; font-size: 12px; }
 .acts { display: flex; gap: 8px; padding: 0 12px 12px; }
-.acts .grow { flex: 1; }
+.acts .grow { flex: 1; min-width: 0; overflow: hidden; }
+.acts .grow > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.acts .btn.icon { flex: none; }
 .empty { text-align: center; color: #8A919C; padding: 120px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .empty .ic { width: 36px; height: 36px; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1E1E1E; color: #FFFFFF; border-radius: 10px; padding-block: 8px; padding-inline: 8px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px -8px rgba(20, 24, 27, .25); z-index: 5; }
@@ -64,7 +67,7 @@ main { padding: 24px 32px 48px; }
 .btn.danger.solid { background: #F0464E; border-color: #F0464E; color: #FFFFFF; }
 
 .layout { display: flex; align-items: flex-start; }
-.side { position: sticky; top: 73px; width: 248px; flex: none; padding: 24px 24px 24px 0; padding-inline-start: 24px; padding-inline-end: 0; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 73px); overflow-y: auto; }
+.side { position: sticky; top: var(--toph, 73px); width: 248px; flex: none; padding: 24px 24px 24px 0; padding-inline-start: 24px; padding-inline-end: 0; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - var(--toph, 73px)); overflow-y: auto; }
 .side .label { color: #8A919C; font-size: 12px; padding: 12px 12px 4px; }
 .frow { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; color: #2A2E36; cursor: pointer; width: 100%; text-align: start; }
 .frow:hover { background: #FFFFFF; }

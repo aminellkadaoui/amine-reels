@@ -396,8 +396,11 @@ input,select{font:inherit;color:inherit}
 .dstat .l .ic{width:13px;height:13px}
 .dstat.hot .num{color:#0F6BFF}
 .dacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.dacts .btn{min-width:0;height:34px;padding:0 4px;gap:4px;font-size:12px}
+.dacts .btn{min-width:0;height:34px;padding:0 2px;gap:4px;font-size:12px}
 .dacts .btn .ic{width:16px;height:16px}
+.dacts{container-type:inline-size}
+.root[dir=ltr] .dacts .btn .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:380px){.root[dir=ltr] .dacts .btn .ic{display:none}}
 .dmsg{font-size:12px;color:#8A919C}
 .dmsg.err{color:#F0464E}
 .dock.dark .btn.on{color:#7FB0FF}
@@ -1101,11 +1104,25 @@ input,select{font:inherit;color:inherit}
   var currentReel = null, scardEl = null, scardMin = false, scardClosed = false, lastKey = '', lastHref = '';
   function isReelPage() { var k = state.page && state.page.kind; return k === 'reel' || k === 'feed' || k === 'shorts'; }
 
+  // the part of a video its ancestors let through (overflow hidden / clip / scroll / auto)
+  function clipRect(v) {
+    var r = v.getBoundingClientRect(), L = r.left, T = r.top, R = r.right, B = r.bottom;
+    for (var n = v.parentElement, i = 0; n && n !== document.body && n !== document.documentElement && i < 12; n = n.parentElement, i++) {
+      try {
+        var cs = getComputedStyle(n), ox = cs.overflowX !== 'visible', oy = cs.overflowY !== 'visible';
+        if (!ox && !oy) continue;
+        var q = n.getBoundingClientRect();
+        if (ox) { L = Math.max(L, q.left); R = Math.min(R, q.right); }
+        if (oy) { T = Math.max(T, q.top); B = Math.min(B, q.bottom); }
+      } catch (e) {}
+    }
+    return { left: L, top: T, right: R, bottom: B };
+  }
   function mostVisibleVideo() {
     var best = null, bestA = 0, vh = innerHeight, vw = innerWidth;
     var vids = document.getElementsByTagName('video');
     for (var i = 0; i < vids.length; i++) {
-      var b = vids[i].getBoundingClientRect();
+      var b = clipRect(vids[i]);   // a carousel slide waiting beside the current one is cut away: not visible
       var w = Math.min(b.right, vw) - Math.max(b.left, 0), h = Math.min(b.bottom, vh) - Math.max(b.top, 0);
       var a = w > 0 && h > 0 ? w * h : 0;
       if (a > bestA) { bestA = a; best = vids[i]; }
@@ -1157,7 +1174,9 @@ input,select{font:inherit;color:inherit}
     if (k === lastKey) return;
     lastKey = k;
     dataCall('getCurrentReel').then(function (r) {
-      if (!r) { if (!currentReel) renderStatsCard(null, T('app.noReel')); return; }
+      // home feed: a post that is not a reel (photos, carousel) → no panel at all, never a floating «no reel» box
+      // a photo post (no video on screen at all, e.g. /p/ opened from a profile) → no panel either
+      if (!r) { if ((state.page && state.page.kind === 'feed') || !mostVisibleVideo()) { if (currentReel || scardEl || dockEl) removeStatsCard(); } else if (!currentReel) renderStatsCard(null, T('app.noReel')); return; }
       if (currentReel && keyOf(currentReel) === keyOf(r) && (scardEl || (dockEl && dockHost && dockHost.isConnected))) return;
       currentReel = r;
       renderStatsCard(r);
@@ -1305,7 +1324,8 @@ input,select{font:inherit;color:inherit}
     if (spR >= W + 16) x = b.right + Math.min(gap, spR - W);
     else if (b.top - 64 >= H + 12) { x = b.left + (b.width - W) / 2; y = b.top - H - 12; }
     else if (b.left - 120 - W >= 96) x = b.left - 120 - W;
-    else { w = Math.max(220, spR); x = innerWidth - 16 - w; }
+    else if (spR >= 280) { w = spR; x = innerWidth - 16 - w; }       // narrower: its buttons no longer fit
+    else { dockEl.style.cssText = 'display:none'; return; }          // no free space at all: never on top of the reel
     if (x < 8) x = 8; if (x + w > innerWidth - 8) x = innerWidth - 8 - w;
     dockEl.style.cssText = 'left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;width:' + Math.round(w) + 'px;';
   }

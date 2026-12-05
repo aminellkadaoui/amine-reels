@@ -38,6 +38,8 @@
     minus: 'M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z',
     download: 'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z',
     camera: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z',
+    fsIn: 'M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z',
+    fsOut: 'M152,96V48a8,8,0,0,1,16,0V88h40a8,8,0,0,1,0,16H160A8,8,0,0,1,152,96ZM96,152H48a8,8,0,0,0,0,16H88v40a8,8,0,0,0,16,0V160A8,8,0,0,0,96,152Zm112,0H160a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V168h40a8,8,0,0,0,0-16ZM96,40a8,8,0,0,0-8,8V88H48a8,8,0,0,0,0,16H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z',
     plus: 'M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z'
   };
 
@@ -152,6 +154,22 @@
     var h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
     return w > 0 && h > 0 ? w * h : 0;
   }
+  // The part of the video its ancestors really let through (overflow hidden / clip / scroll / auto). A carousel slide
+  // waiting beside the current one is inside the viewport but cut away by the carousel: its clipped rect is empty.
+  function clipRect(v) {
+    var r = v.getBoundingClientRect(), L = r.left, T = r.top, Rr = r.right, B = r.bottom;
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement;   // fullscreen is painted on top: nothing above it clips
+    for (var n = v === fsEl ? null : v.parentElement, i = 0; n && n !== fsEl && n !== document.body && n !== document.documentElement && i < 12; n = n.parentElement, i++) {
+      try {
+        var cs = getComputedStyle(n), ox = cs.overflowX !== 'visible', oy = cs.overflowY !== 'visible';
+        if (!ox && !oy) continue;
+        var b = n.getBoundingClientRect();
+        if (ox) { L = Math.max(L, b.left); Rr = Math.min(Rr, b.right); }
+        if (oy) { T = Math.max(T, b.top); B = Math.min(B, b.bottom); }
+      } catch (e) {}
+    }
+    return { left: L, top: T, right: Rr, bottom: B, width: Math.max(0, Rr - L), height: Math.max(0, B - T) };
+  }
 
   // ---------- discovery ----------
   var scanTimer = 0, lastDeepScan = 0, DEEP_EVERY = 8000; // walking every element for shadow roots is costly on Instagram
@@ -191,7 +209,7 @@
     if (!v.isConnected || inSkippedRoot(v) || inPostLink(v)) return null;
     var r = v.getBoundingClientRect();
     if (r.width < MIN_W || r.height < MIN_H) return null;
-    var a = visibleArea(r);
+    var a = visibleArea(clipRect(v));                    // clipped: an off-slide carousel video counts as hidden
     if (a < r.width * r.height * 0.3) return null;       // mostly scrolled away
     try {
       var cs = getComputedStyle(v);
@@ -487,11 +505,12 @@
     '.vol .track{top:12px}',
     '.vol .knob{top:10px}',
     '.sep{width:1px;height:16px;background:' + IG('separator', '219,219,219') + ';margin:0 3px}',
-    // progressive hiding, chosen by measuring the row (see fitRow): volume slider, loop, frame steps, and the time last
+    // progressive hiding, chosen by measuring the row (see fitRow): volume slider, loop, frame steps, fullscreen, and the time last
     '.h1 .vol,.h1 .sep2{display:none}',
     '.h2 .loopb{display:none}',
     '.h3 .fbk,.h3 .ffw{display:none}',
-    '.h4 .time,.h4 .sep1{display:none}',
+    '.h4 .fsb{display:none}',
+    '.h5 .time,.h5 .sep1{display:none}',
     // Home feed only: the bar sits INSIDE the video at its bottom (Instagram's like/comment row is right under the post),
     // on a soft dark fade, white controls (like Instagram's own video controls).
     '.bar[data-ov]{background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.55));color:#fff;padding:2px 6px 4px}',
@@ -565,6 +584,7 @@
       h('span', 'sp'),
       h('button', 'spd', { type: 'button' }, ['1×']),
       btn('shotb', 'camera', ''),
+      btn('fsb', 'fsIn', ''),
       h('span', 'sep sep2'),
       btn('muteb', 'vol', ''),
       slider('vol', ''),
@@ -579,7 +599,7 @@
     ui = {
       play: q('.playb'), back: q('.backb'), fwd: q('.fwdb'), fbk: q('.fbk'), ffw: q('.ffw'),
       time: q('.time'), spd: q('.spd'), mute: q('.muteb'), row: q('.row'),
-      loop: q('.loopb'), shot: q('.shotb'),
+      loop: q('.loopb'), shot: q('.shotb'), fs: q('.fsb'),
       scrub: q('.scrub'), buf: q('.scrub .buf'), prog: q('.scrub .prog'), knob: q('.scrub .knob'),
       vol: q('.vol'), volProg: q('.vol .prog'), volKnob: q('.vol .knob')
     };
@@ -612,6 +632,7 @@
     on(ui.mute, A.mute);
     on(ui.loop, function () { A.loop(); });
     on(ui.shot, snapFrame);
+    on(ui.fs, toggleFull);
 
     dragSlider(ui.scrub, function (ratio) {
       if (!target) return;
@@ -629,7 +650,7 @@
   function paintLabels() {
     var set = function (el, key) { if (!el) return; var t = T(key); el.title = t; if (el.tagName === 'BUTTON') el.setAttribute('aria-label', t); };
     set(ui.play, 'vc.play'); set(ui.back, 'vc.back'); set(ui.fwd, 'vc.fwd'); set(ui.fbk, 'vc.fbk'); set(ui.ffw, 'vc.ffw');
-    set(ui.mute, 'vc.mute'); set(ui.vol, 'vc.volume'); set(ui.loop, 'vc.loop'); set(ui.shot, 'vc.shot'); set(ui.scrub, 'vc.scrub');
+    set(ui.mute, 'vc.mute'); set(ui.vol, 'vc.volume'); set(ui.loop, 'vc.loop'); set(ui.shot, 'vc.shot'); set(ui.fs, 'vc.full'); set(ui.scrub, 'vc.scrub');
     if (ui.spd) { ui.spd.title = T('vc.speedTitle'); ui.spd.setAttribute('aria-label', T('vc.speed')); }
     if (dlBtn) { dlBtn.title = T('app.download'); dlBtn.setAttribute('aria-label', T('app.download')); }
     if (toastEl) toastEl.setAttribute('dir', I.dir());
@@ -690,12 +711,38 @@
   }
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
   // Always UNDER the reel, exactly as wide as the video and centred on it (never beside it, never over Instagram's UI).
-  function barBox(r) {
+  // top of Instagram's own small buttons (mute, tagged people…) sitting in the bottom strip of the video; cached 400 ms
+  var igBtn = { v: null, at: 0, top: Infinity };
+  function igButtonsTop(r) {
+    var now = Date.now();
+    if (igBtn.v === target && now - igBtn.at < 400) return igBtn.top;
+    var top = Infinity, box = target;
+    for (var n = target && target.parentElement, k = 0; n && k < 8; n = n.parentElement, k++) {
+      var b = n.getBoundingClientRect();
+      if (b.width > r.width + 4 || b.height > r.height + 4) break;
+      box = n;
+    }
+    if (box && box !== target) {
+      var cand = box.querySelectorAll('button,[role="button"]');
+      for (var i = 0; i < cand.length && i < 40; i++) {
+        var q = cand[i].getBoundingClientRect();
+        if (q.width < 12 || q.width > 80 || q.height > 80) continue;
+        if (q.bottom < r.bottom - 90 || q.top > r.bottom || q.left < r.left - 2 || q.right > r.right + 2) continue;
+        if (q.left > r.left + 90 && q.right < r.right - 90) continue;   // only the corners
+        if (q.top - 4 < top) top = q.top - 4;
+      }
+    }
+    igBtn = { v: target, at: now, top: top };
+    return top;
+  }
+  function barBox(r, c) {
     var vw = window.innerWidth, vh = window.innerHeight;
-    var left = Math.max(r.left, 0), right = Math.min(r.right, vw);
+    c = c || r;                           // width / left from the clipped rect (carousel, scrolled boxes)
+    var left = Math.max(c.left, 0), right = Math.min(c.right, vw);
     var w = Math.max(0, right - left);
     if (ovMode()) {                       // home feed: inside the video, at its (visible) bottom
-      var bot = Math.min(r.bottom, vh), t0 = Math.max(bot - BAR_H, r.top, EDGE);
+      // ...but above Instagram's own buttons in the video's bottom corners (mute, tags), never on top of them
+      var bot = Math.min(c.bottom, vh, igButtonsTop(r)), t0 = Math.max(bot - BAR_H, c.top, EDGE);
       return { left: Math.round(left), top: Math.round(t0), width: Math.round(w), height: BAR_H };
     }
     var top = r.bottom + GAP;
@@ -707,6 +754,46 @@
   }
   // The bar has its own strip under the reel (room made, or the reel already leaves it): no hover needed.
   // Stories (/stories/<user>/<pk>/): Instagram's own story controls stay; the extension shows only a download button.
+  // fullscreen: the video's own box (the ancestors exactly its size) goes fullscreen, not the <video> alone,
+  // so the bar can be mounted inside it and stays usable. While fullscreen the chain fills the screen; undone on exit.
+  var full = null; // { box, styled: [{el, w, h, wp, hp}], video, of }
+  function toggleFull() {
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    var v = target; if (!v) return;
+    var r = v.getBoundingClientRect(), chain = [v], box = v;
+    for (var n = v.parentElement, k = 0; n && k < 10; n = n.parentElement, k++) {
+      var b = n.getBoundingClientRect();
+      if (Math.abs(b.width - r.width) > 4 || Math.abs(b.height - r.height) > 4) break;
+      chain.push(n); box = n;
+    }
+    if (box === v && v.parentElement) { box = v.parentElement; chain.push(box); }
+    full = { box: box, chain: chain, video: v, styled: [] };
+    var req = box.requestFullscreen || box.webkitRequestFullscreen;
+    try { var p = req.call(box); if (p && p.catch) p.catch(function () { full = null; }); } catch (e) { full = null; }
+  }
+  function fullChanged() {
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (full && fsEl === full.box && !full.styled.length) {
+      full.chain.forEach(function (el) {
+        var st = el.style;
+        full.styled.push({ el: el, w: st.getPropertyValue('width'), wp: st.getPropertyPriority('width'), h: st.getPropertyValue('height'), hp: st.getPropertyPriority('height'),
+          o: st.getPropertyValue('object-fit'), op: st.getPropertyPriority('object-fit'), bg: st.getPropertyValue('background-color'), bgp: st.getPropertyPriority('background-color') });
+        st.setProperty('width', '100%', 'important'); st.setProperty('height', '100%', 'important');
+        if (el === full.video) st.setProperty('object-fit', 'contain', 'important');
+      });
+      full.box.style.setProperty('background-color', '#000', 'important');
+      if (ui.fs) ui.fs.querySelector('path').setAttribute('d', P.fsOut);
+    } else if (!fsEl && full) {
+      full.styled.forEach(function (s) {
+        var st = s.el.style;
+        st.setProperty('width', s.w, s.wp); st.setProperty('height', s.h, s.hp);
+        st.setProperty('object-fit', s.o, s.op); st.setProperty('background-color', s.bg, s.bgp);
+      });
+      full = null;
+      if (ui.fs) ui.fs.querySelector('path').setAttribute('d', P.fsIn);
+    }
+  }
   // screenshot: the current frame at the video's own size (not the screen), saved as PNG; nothing on top of it
   function snapFrame() {
     var v = target;
@@ -769,9 +856,9 @@
   function homeFeed(v) { return location.pathname === '/' && !!v && !(v.closest && v.closest('[role="dialog"]')); }
   function ovMode() { return !!(target && room && room.v === target && room.overlay); }
   function underMode() { return !!(target && room && room.v === target && !room.fallback); }
-  function shouldShow(r) {
+  function shouldShow(r, c) {
     if (!target || !r) return false;
-    if (visibleArea(r) <= 0) return false;
+    if (visibleArea(c || r) <= 0) return false;     // c = clipped: a carousel slide beside the current one is hidden
     // the extension's own reel window / separate grid is open: it has its own controls, never show this bar over it
     if (appCovers()) return false;
     if (underMode()) return true;      // under the reel: visible for as long as the reel is the target and on screen
@@ -937,12 +1024,12 @@
     // hide only after ~750 ms of "not visible" in a row, and never while the pointer is on the video / bar or while scrubbing
     if (target && now - lastCheck > 250) { lastCheck = now; checkTarget(); }
     try { ensureRoom(false); } catch (e) {}
-    var r = target ? target.getBoundingClientRect() : null;
+    var r = target ? target.getBoundingClientRect() : null, c = target ? clipRect(target) : null;
     if (storyPage()) { hideBar(); if (placeDl(r)) requestTick(); return; }
     // Explore / search grid: the extension stays off (a post opened from it still gets the bar: its URL is /p/ or /reel/)
     if (/^\/explore(\/|$)/.test(location.pathname)) { hideBar(); if (last.dl) hideDl(); try { undoRoom(); } catch (e) {} return; }
     if (last.dl) hideDl();
-    var show = shouldShow(r);
+    var show = shouldShow(r, c);
     if (!show) { hideBar(); return; } // loop stops; restarted by pointer/scroll/key/media events
     if (host.parentNode == null) mount();
     if (!last.shown) { bar.classList.add('on'); last.shown = true; }
@@ -954,7 +1041,7 @@
     if (ov !== bar.hasAttribute('data-ov')) { if (ov) bar.setAttribute('data-ov', ''); else bar.removeAttribute('data-ov'); last.cls = null; }
     var surf = ov ? '' : underMode() ? (inDlg ? (room.surface || '') : 'transparent') : '';
     if (surf !== last.surf) { if (surf) bar.style.setProperty('--ar-surface', surf); else bar.style.removeProperty('--ar-surface'); last.surf = surf; }
-    var b = barBox(r);
+    var b = barBox(r, c);
     var pb = last.box;
     if (!pb || pb.left !== b.left || pb.top !== b.top || pb.width !== b.width) {
       bar.style.left = b.left + 'px'; bar.style.top = b.top + 'px'; bar.style.width = b.width + 'px';
@@ -1127,8 +1214,8 @@
     ['play', 'playing', 'pause', 'loadedmetadata'].forEach(function (t) {
       document.addEventListener(t, function (e) { if (e.target && e.target.tagName === 'VIDEO') { if (videos.indexOf(e.target) < 0) videos.push(e.target); onScrollish(); } }, { capture: true, passive: true });
     });
-    document.addEventListener('fullscreenchange', function () { mount(); last.box = null; requestTick(); });
-    document.addEventListener('webkitfullscreenchange', function () { mount(); last.box = null; requestTick(); });
+    document.addEventListener('fullscreenchange', function () { fullChanged(); mount(); last.box = null; requestTick(); });
+    document.addEventListener('webkitfullscreenchange', function () { fullChanged(); mount(); last.box = null; requestTick(); });
     try {
       new MutationObserver(function (muts) {
         var added = null;
