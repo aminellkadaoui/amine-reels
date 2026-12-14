@@ -867,7 +867,7 @@ input,select{font:inherit;color:inherit}
     txPainters[k] = function () { if (wrap.isConnected) paint(); };
     function aiOffer() {
       if (!canAi) return;
-      body.appendChild(el('div', { class: 'txai' }, [el('div', { class: 'muted', text: T('app.tx.aiHint') }),
+      body.appendChild(el('div', { class: 'txai' }, [el('div', { class: 'muted', text: T(sttEngine === 'gemini' ? 'app.tx.aiHintGemini' : sttEngine === 'groq' ? 'app.tx.aiHintGroq' : 'app.tx.aiHint') }),
         el('div', { class: 'txmis' }, [btn('waveform', T('app.tx.ai'), function () { runAi(reel, k); }, 'sm')])]));
     }
     function paint() {
@@ -913,6 +913,12 @@ input,select{font:inherit;color:inherit}
     }
     return wrap;
   }
+  // which engine the person picked (popup «تفريغ الكلام»), so the hint above the button says what will really happen
+  var sttEngine = 'local';
+  try {
+    chrome.storage.local.get('ar_stt', function (o) { sttEngine = (o && o.ar_stt && o.ar_stt.engine) || 'local'; });
+    chrome.storage.onChanged.addListener(function (ch, area) { if (area === 'local' && ch.ar_stt) sttEngine = (ch.ar_stt.newValue && ch.ar_stt.newValue.engine) || 'local'; });
+  } catch (e) { }
   // ---- our own transcription (background AR_STT → offscreen Whisper or Groq)
   var txPainters = {};   // key -> repaint of the open transcript panel
   var sttJobs = {};      // reel code -> transcript key, for progress messages
