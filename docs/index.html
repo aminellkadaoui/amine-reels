@@ -353,6 +353,9 @@ footer{margin-top:0;border-top:1px solid var(--line)}
   .fc{flex-direction:column;padding:48px 20px}
   .fn{gap:40px}
 }
+.alt{margin-top:14px;font-size:14px}.alt a{color:inherit;opacity:.7;text-decoration:underline;text-underline-offset:3px}.alt a:hover{opacity:1}
+#install .static{display:grid;grid-template-columns:repeat(3,1fr)}#install .manual .static{grid-template-columns:repeat(4,1fr);margin-top:12px}@media(max-width:760px){#install .static,#install .manual .static{grid-template-columns:1fr}}
+.manual{margin-top:18px}.manual summary{cursor:pointer;opacity:.75;font-size:15px}.manual[open] summary{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -396,7 +399,7 @@ footer{margin-top:0;border-top:1px solid var(--line)}
   <div class="hc">
     <a class="brand" href="#"><img src="icon.png" alt=""><span data-i18n="brand">تحليل الريلز</span></a>
     <nav><a href="#features" data-i18n="nFeat">الميزات</a><a href="#how" data-i18n="nHow">طريقة الاستخدام</a><a href="#new" data-i18n="nNew">الجديد</a><a href="#install" data-i18n="nInst">طريقة التثبيت</a><a href="#keys" data-i18n="nKeys">الاختصارات</a></nav>
-    <div class="end"><div class="lsw" role="group" aria-label="Language / اللغة"><button type="button" data-lang="ar" lang="ar">العربية</button><button type="button" data-lang="en" lang="en">English</button></div><a class="btn btn-sm btn-pri" href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip" data-i18n="dl">تنزيل</a></div>
+    <div class="end"><div class="lsw" role="group" aria-label="Language / اللغة"><button type="button" data-lang="ar" lang="ar">العربية</button><button type="button" data-lang="en" lang="en">English</button></div><a class="btn btn-sm btn-pri" href="https://chromewebstore.google.com/detail/onpdkdnhifgdkolfnkbejlhcbdahalbe" data-i18n="dl">أضف إلى Chrome</a></div>
   </div>
 </header>
 
@@ -406,9 +409,10 @@ footer{margin-top:0;border-top:1px solid var(--line)}
     <h1 data-i18n="h1">اعرف <span>أنجح الريلز</span><br>في أي حساب على إنستغرام</h1>
     <p class="sub" data-i18n="sub">مفتوحة المصدر، وتعمل داخل متصفحك.</p>
     <div class="cta">
-      <a class="btn btn-lg btn-pri" href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip"><svg class="i"><use href="#i-download-simple"/></svg><span data-i18n="dlExt">تنزيل الإضافة</span></a>
+      <a class="btn btn-lg btn-pri" href="https://chromewebstore.google.com/detail/onpdkdnhifgdkolfnkbejlhcbdahalbe"><svg class="i"><use href="#i-download-simple"/></svg><span data-i18n="dlStore">أضف إلى Chrome</span></a>
       <a class="btn btn-lg btn-out" href="https://github.com/aminellkadaoui/amine-reels"><svg class="i"><use href="#i-github-logo"/></svg><span data-i18n="code">الكود على GitHub</span></a>
     </div>
+    <p class="alt"><a href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip" data-i18n="dlZip">أو نزّل ملف الإضافة المفتوح المصدر (zip)</a></p>
     <div class="meta"><span class="mono">CHROME · BRAVE · MIT · v1.9.17</span><span class="by" data-i18n="by">طوّرها أمين باستخدام Claude</span></div>
   </section>
 
@@ -511,8 +515,8 @@ footer{margin-top:0;border-top:1px solid var(--line)}
   </section>
 
   <section class="sec" id="install">
-    <div class="sh"><p class="eyebrow" data-i18n="instEb">دقيقتان</p><h2 data-i18n="nInst">طريقة التثبيت</h2></div>
-    <div class="motion">
+    <div class="sh"><p class="eyebrow" data-i18n="instEb">دقيقة واحدة</p><h2 data-i18n="nInst">طريقة التثبيت</h2></div>
+    <div class="motion" style="display:none">
       <div class="frame frame-install"><div class="stagebox" aria-hidden="true">
         <div class="stage" id="stage" data-s="1">
           <!-- 1: download + unzip -->
@@ -574,13 +578,19 @@ footer{margin-top:0;border-top:1px solid var(--line)}
       </div>
     </div>
     <ol class="static">
-      <li><span class="n">1</span><b data-i18n="cap1">نزّل الملف وفكّه</b><span><code>Reels-Analysis.zip</code></span></li>
+      <li><span class="n">1</span><b data-i18n="s1b">افتح صفحة الإضافة في متجر Chrome</b><span><a href="https://chromewebstore.google.com/detail/onpdkdnhifgdkolfnkbejlhcbdahalbe">chromewebstore.google.com</a></span></li>
+      <li><span class="n">2</span><b data-i18n="s2b">اضغط «إضافة إلى Chrome»</b><span data-i18n="s2s">تشتغل في Chrome وBrave</span></li>
+      <li><span class="n">3</span><b data-i18n="cap5">افتح «ريلز مرتبة»</b><span data-i18n="st5">في أي حساب على إنستغرام</span></li>
+    </ol>
+    <details class="manual"><summary data-i18n="manH">التثبيت اليدوي من الملف المفتوح المصدر</summary>
+    <ol class="static">
+      <li><span class="n">1</span><b data-i18n="cap1">نزّل الملف وفكّه</b><span><a href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip"><code>Reels-Analysis.zip</code></a></span></li>
       <li><span class="n">2</span><b data-i18n="cap2">افتح صفحة الإضافات</b><span data-i18n="st2"><code>chrome://extensions</code> أو <code>brave://extensions</code></span></li>
       <li><span class="n">3</span><b data-i18n="cap3">فعّل وضع المطوّر</b><span><code>Developer mode</code></span></li>
       <li><span class="n">4</span><b data-i18n="cap4">اختر المجلد المفكوك</b><span><code>Load unpacked</code></span></li>
-      <li><span class="n">5</span><b data-i18n="cap5">افتح «ريلز مرتبة»</b><span data-i18n="st5">في أي حساب على إنستغرام</span></li>
     </ol>
-    <p class="upd" data-i18n="upd">تخبرك الإضافة عند صدور نسخة جديدة. للتحديث: نزّل الملف الجديد مكان القديم، ثم اضغط زر التحديث على بطاقة الإضافة.</p>
+    </details>
+    <p class="upd" data-i18n="upd">التحديثات تصلك تلقائيًا من متجر Chrome.</p>
   </section>
 
   <section class="sec" id="keys">
@@ -600,7 +610,8 @@ footer{margin-top:0;border-top:1px solid var(--line)}
   <section class="sec">
     <div class="closing">
       <h2 data-i18n="closeH">مجانية، مفتوحة المصدر، وتعمل في متصفحك.</h2>
-      <a class="btn btn-lg btn-pri" href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip"><svg class="i"><use href="#i-download-simple"/></svg><span data-i18n="dlExt">تنزيل الإضافة</span></a>
+      <a class="btn btn-lg btn-pri" href="https://chromewebstore.google.com/detail/onpdkdnhifgdkolfnkbejlhcbdahalbe"><svg class="i"><use href="#i-download-simple"/></svg><span data-i18n="dlStore">أضف إلى Chrome</span></a>
+      <p class="alt"><a href="https://github.com/aminellkadaoui/amine-reels/releases/latest/download/Reels-Analysis.zip" data-i18n="dlZip">أو نزّل ملف الإضافة المفتوح المصدر (zip)</a></p>
       <p data-i18n="closeP">ما تحفظه يبقى في جهازك. لا خادم، ولا جمع بيانات، ولا إرسال لأي جهة. <a href="privacy.html">سياسة الخصوصية</a></p>
     </div>
   </section>
@@ -627,7 +638,7 @@ footer{margin-top:0;border-top:1px solid var(--line)}
   var EN={
     title:'Reels Analysis — find the best-performing reels on any account',
     desc:'A free, open-source extension for Chrome and Brave: rank any Instagram account’s reels by outlier score, see each reel’s stats, save reels to folders, control playback, and take a clean screenshot of any frame.',
-    brand:'Reels Analysis',nFeat:'Features',nHow:'How to use',nNew:'What’s new',nInst:'Install',nKeys:'Shortcuts',dl:'Download',
+    brand:'Reels Analysis',nFeat:'Features',nHow:'How to use',nNew:'What’s new',nInst:'Install',nKeys:'Shortcuts',dl:'Add to Chrome',
     eyebrow:'Free extension for Chrome and Brave',
     h1:'Find the <span>best-performing reels</span><br>on any Instagram account',
     sub:'Open source, runs in your browser.',
@@ -661,11 +672,11 @@ footer{margin-top:0;border-top:1px solid var(--line)}
     n5h:'Nothing on the Explore page',n5p:'On the Explore and search page the extension stays off, and it works again as soon as you open a post from there.',
     n6h:'Story downloads',n6p:'One download button inside the story; Instagram’s own buttons stay as they are.',
     f6h:'Dark, light, Arabic &amp; English',f6p:'Instagram’s own colours, inside the page or in a separate window.',
-    instEb:'Two minutes',mH:'Find the <span>best reels</span>',mDesc:'Find the best reels on any account',
+    instEb:'One minute',mH:'Find the <span>best reels</span>',mDesc:'Find the best reels on any account',
     posts:'Posts',reels:'Reels',prev:'Previous step',next:'Next step',pause:'Pause',play:'Play',
     cap1:'Download and unzip the file',cap2:'Open the extensions page',cap3:'Turn on Developer mode',cap4:'Pick the unzipped folder',cap5:'Open “Sorted reels”',
     st2:'<code>chrome://extensions</code> or <code>brave://extensions</code>',st5:'On any Instagram account',
-    upd:'The extension tells you when a new version is out. To update: download the new file over the old one, then click Update on the extension card.',
+    upd:'Updates arrive automatically from the Chrome Web Store.',dlStore:'Add to Chrome',dlZip:'Or download the open-source file (zip)',s1b:'Open the extension in the Chrome Web Store',s2b:'Click “Add to Chrome”',s2s:'Works in Chrome and Brave',manH:'Manual install from the open-source file',
     keysEb:'Right under the reel',keysH:'Keyboard shortcuts',
     k1:'Play / pause',k8:'Previous / next reel<small>In the post window Instagram moves between posts itself</small>',k2:'Back / forward 5 seconds<small>Shift+J / Shift+L: 10 seconds</small>',k3:'Back / forward one frame<small>With Shift: 10 frames</small>',
     k4:'Slower, faster, back to 1×<small>Or the speed button: click faster, Shift+click slower, double-click 1×, or the mouse wheel</small>',k5:'Mute / unmute',k6:'Jump to 0% – 90% of the reel',k7:'Open / close the reels grid',
