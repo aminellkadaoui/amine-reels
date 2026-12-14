@@ -82,6 +82,25 @@
 
   window.ARData = { call, on, platform };
 
+  // The reel's video file for speech-to-text, fetched from the Instagram page itself. Some browsers (Brave's shields)
+  // block the extension's own request to Instagram's video servers; from the page it is a normal first-party request.
+  // Answers { ok, b64, mime } (base64, at most 24 MB).
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.type !== 'AR_FETCH_B64' || typeof msg.url !== 'string' || !/^https:\/\//.test(msg.url)) return;
+      (async () => {
+        const res = await fetch(msg.url, { credentials: 'omit', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const buf = new Uint8Array(await res.arrayBuffer());
+        if (buf.length > 24 * 1024 * 1024) throw new Error('too large');
+        let s = '';
+        for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+        return { ok: true, b64: btoa(s), mime: res.headers.get('content-type') || 'video/mp4' };
+      })().then(sendResponse, (e) => sendResponse({ ok: false, error: (e && e.message) || String(e) }));
+      return true;
+    });
+  } catch (e) { /* not in an extension context */ }
+
   try {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg || msg.type !== 'AR_DATA' || typeof msg.fn !== 'string') return;

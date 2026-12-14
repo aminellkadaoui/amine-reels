@@ -443,6 +443,27 @@ async function sttStart(msg, sender) {
   finally { setTimeout(() => sttJobs.delete(jobId), 60 * 1000); }
 }
 
+// The video as base64, for when the offscreen document's own fetch fails: first from this worker, then from the
+// Instagram tab (a first-party request there, so shields that block the extension's request let it through).
+async function videoB64(ctx, url) {
+  try {
+    const res = await fetch(url, { credentials: 'omit', cache: 'no-store' });
+    if (res.ok) {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      return { b64: btoa(s), mime: res.headers.get('content-type') || 'video/mp4' };
+    }
+  } catch (e) { /* blocked here too */ }
+  try {
+    const tabId = await igTab(ctx);
+    if (tabId == null) return null;
+    const r = await chrome.tabs.sendMessage(tabId, { type: 'AR_FETCH_B64', url });
+    if (r && r.ok && r.b64) return { b64: r.b64, mime: r.mime };
+  } catch (e) { }
+  return null;
+}
+
 async function sttRun(job) {
   const stop = keepAlive();
   sttRunning++;
@@ -464,6 +485,14 @@ async function sttRun(job) {
     if (r && !r.ok && (r.error === 'URL_EXPIRED' || r.error === 'FETCH_FAILED') && job.code) {   // stale or expired link → one retry with a fresh link from the page
       const fresh = await freshUrl(ctx, { code: job.code, story: job.story });
       if (fresh.url && fresh.url !== url) r = await send(fresh.url);
+    }
+    if (r && !r.ok && r.error === 'FETCH_FAILED') {      // the extension's own request was blocked → get the file another way
+      const got = await videoB64(ctx, url);
+      if (got) r = await chrome.runtime.sendMessage({
+        target: 'ar-stt-offscreen', type: 'STT_RUN',
+        job: { jobId: job.jobId, code: job.code, url, data: got.b64, mime: got.mime, engine: job.engine, model: job.model, language: job.language,
+          groqKey: job.engine === 'groq' ? job.groqKey : '', geminiKey: job.engine === 'gemini' ? job.geminiKey : '' }
+      });
     }
     if (!r) return sttFail('OFFSCREEN_FAILED');
     if (!r.ok) return sttFail(r.error || 'TRANSCRIBE_FAILED', r.detail, r.retryAfter != null ? { retryAfter: r.retryAfter } : null);

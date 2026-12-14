@@ -40,7 +40,13 @@ async function run(job) {
   const engine = job.engine === 'groq' || job.engine === 'gemini' ? job.engine : 'local';
   const language = normLang(job.language);
   progress(job, 'fetch', 0);
-  const blob = await fetchVideo(job);
+  let blob;
+  if (job.data) {                                    // the file already came with the job (base64, fetched by the worker or the Instagram tab)
+    const bin = atob(job.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    blob = new Blob([u8], { type: job.mime || 'video/mp4' });
+    progress(job, 'fetch', 100);
+  } else blob = await fetchVideo(job);
 
   if (engine === 'gemini') {
     let file = blob, mime = blob.type || 'video/mp4', duration = null;
