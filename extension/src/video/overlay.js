@@ -160,7 +160,7 @@
   function clipRect(v) {
     var r = v.getBoundingClientRect(), L = r.left, T = r.top, Rr = r.right, B = r.bottom;
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;   // fullscreen is painted on top: nothing above it clips
-    for (var n = v === fsEl ? null : v.parentElement, i = 0; n && n !== fsEl && n !== document.body && n !== document.documentElement && i < 12; n = n.parentElement, i++) {
+    for (var n = v === fsEl ? null : v.parentElement, i = 0; n && n !== fsEl && n !== document.body && n !== document.documentElement && i < 60; n = n.parentElement, i++) {   // all the way up: Instagram's carousel clips 9+ levels above a slide (deeper for a video)
       try {
         var cs = getComputedStyle(n), ox = cs.overflowX !== 'visible', oy = cs.overflowY !== 'visible';
         if (!ox && !oy) continue;
@@ -206,8 +206,19 @@
   }
 
   // ---------- target selection ----------
+  // Stickers and GIFs (messages, comments): looping, silent clips. The bar is for real videos and reels only.
+  function isSticker(v) {
+    var src = v.currentSrc || v.src || '';
+    if (/giphy|tenor|\/sticker/i.test(src)) return true;
+    if (!/^\/direct\//.test(location.pathname)) return false;
+    if (v.loop && (!isFinite(v.duration) || v.duration < 30)) return true;      // GIFs loop; a sent video does not
+    var played = v.currentTime > 0.6 && v.readyState > 2;
+    if (played && typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount === 0) return true;   // no sound at all
+    if (v.audioTracks && played && v.audioTracks.length === 0) return true;
+    return false;
+  }
   function score(v) {
-    if (!v.isConnected || inSkippedRoot(v) || inPostLink(v)) return null;
+    if (!v.isConnected || inSkippedRoot(v) || inPostLink(v) || isSticker(v)) return null;
     var r = v.getBoundingClientRect();
     if (r.width < MIN_W || r.height < MIN_H) return null;
     var a = visibleArea(clipRect(v));                    // clipped: an off-slide carousel video counts as hidden
@@ -749,6 +760,8 @@
       var bot = Math.min(c.bottom, vh, igButtonsTop(r)), t0 = Math.max(bot - BAR_H, c.top, EDGE);
       return { left: Math.round(left), top: Math.round(t0), width: Math.round(w), height: BAR_H };
     }
+    if (document.fullscreenElement || document.webkitFullscreenElement)   // fullscreen: flush with the screen's bottom edge,
+      return { left: Math.round(left), top: vh - BAR_H, width: Math.round(w), height: BAR_H };   // no strip of video under the bar
     var top = r.bottom + GAP;
     var limit = vh, col = room && room.v === target ? room.col : null;   // bottom of the reel's column, measured live
     if (col) { var cb = col.getBoundingClientRect(); if (cb.height > 0) limit = Math.min(vh, cb.bottom); }

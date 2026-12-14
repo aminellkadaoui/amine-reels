@@ -7,6 +7,18 @@ window.ARI18N && window.ARI18N.add({
     'stt.engine': 'المحرك',
     'stt.local': 'على الجهاز',
     'stt.groq': 'Groq',
+    'stt.gemini': 'Gemini',
+    'stt.geminiNote': 'Fast and light on your device. The reel is sent to Google Gemini, and the text comes back in seconds.',
+    'stt.gKey': 'Gemini key',
+    'stt.gKeyGet': 'Get a free key from Google AI Studio',
+    'stt.gKeyNote': 'Everyone uses their own free key. It is saved in this browser only and sent only to Google. With free keys, Google may use what you send to improve its services.',
+    'stt.gPerm': 'Allow the extension to reach Gemini for this to work.',
+    'stt.gemini': 'Gemini',
+    'stt.geminiNote': 'سريع ولا يحتاج قوة من جهازك. يُرسَل الريل إلى Google Gemini ليفرّغه، ويرجع النص في ثوانٍ.',
+    'stt.gKey': 'مفتاح Gemini',
+    'stt.gKeyGet': 'احصل على مفتاح مجاني من Google AI Studio',
+    'stt.gKeyNote': 'كل شخص يستعمل مفتاحه المجاني الخاص. يُحفظ المفتاح في هذا المتصفح فقط، ولا يُرسَل إلا إلى Google. في المفاتيح المجانية قد تستعمل Google المقاطع المرسلة لتحسين خدماتها.',
+    'stt.gPerm': 'اسمح للإضافة بالاتصال بـ Gemini لتعمل هذه الميزة.',
     'stt.model': 'النموذج',
     'stt.fast': 'سريع',
     'stt.accurate': 'دقيق',
@@ -54,7 +66,13 @@ window.ARI18N && window.ARI18N.add({
     'stt.err.GROQ_RATE_LIMIT': 'وصلت إلى حد Groq المجاني. انتظر قليلًا ثم أعد المحاولة.',
     'stt.err.GROQ_TOO_LARGE': 'الملف أكبر مما يقبله Groq (25 ميغابايت).',
     'stt.err.GROQ_NETWORK': 'تعذّر الاتصال بـ Groq.',
-    'stt.err.GROQ_FAILED': 'فشل التفريغ عبر Groq.'
+    'stt.err.GROQ_FAILED': 'فشل التفريغ عبر Groq.',
+    'stt.err.GEMINI_NO_KEY': 'أضف مفتاح Gemini الخاص بك أولًا من نافذة الإضافة.',
+    'stt.err.GEMINI_BAD_KEY': 'رفض Gemini المفتاح. تحقّق منه أو أنشئ مفتاحًا جديدًا من Google AI Studio.',
+    'stt.err.GEMINI_RATE_LIMIT': 'وصلت إلى حد Gemini المجاني. انتظر قليلًا ثم أعد المحاولة.',
+    'stt.err.GEMINI_TOO_LARGE': 'الريل أطول مما يقبله Gemini دفعة واحدة.',
+    'stt.err.GEMINI_NETWORK': 'تعذّر الاتصال بـ Gemini.',
+    'stt.err.GEMINI_FAILED': 'فشل التفريغ عبر Gemini.'
   },
   en: {
     'stt.title': 'Speech to text',
@@ -105,6 +123,12 @@ window.ARI18N && window.ARI18N.add({
     'stt.err.GROQ_RATE_LIMIT': 'You reached Groq’s free limit. Wait a little, then retry.',
     'stt.err.GROQ_TOO_LARGE': 'The file is larger than Groq accepts (25 MB).',
     'stt.err.GROQ_NETWORK': 'Couldn’t reach Groq.',
-    'stt.err.GROQ_FAILED': 'Transcription through Groq failed.'
+    'stt.err.GROQ_FAILED': 'Transcription through Groq failed.',
+    'stt.err.GEMINI_NO_KEY': 'Add your own Gemini key first in the extension popup.',
+    'stt.err.GEMINI_BAD_KEY': 'Gemini refused the key. Check it or create a new one in Google AI Studio.',
+    'stt.err.GEMINI_RATE_LIMIT': 'You reached Gemini’s free limit. Wait a little, then retry.',
+    'stt.err.GEMINI_TOO_LARGE': 'The reel is longer than Gemini accepts in one go.',
+    'stt.err.GEMINI_NETWORK': 'Couldn’t reach Gemini.',
+    'stt.err.GEMINI_FAILED': 'Transcription through Gemini failed.'
   }
 });

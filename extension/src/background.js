@@ -4,7 +4,7 @@
 // 3) AR_DOWNLOAD → download reels' original files exactly as Instagram serves them (chrome.downloads, no re-encode)
 // 4) update notice: unpacked copies never auto-update, so on startup and every 12 h ask GitHub for the latest
 //    release tag (one GET, no user data sent). Newer → badge «جديد» + ar_update for the popup banner.
-// 5) AR_STT → speech-to-text of one reel (local Whisper in an offscreen document, or the user's own Groq key).
+// 5) AR_STT → speech-to-text of one reel (local Whisper in an offscreen document, or the user's own Groq / Gemini key).
 //    Contract and error codes: src/stt/README.md
 
 // ---------------- language (ar_settings.lang: 'auto' | 'ar' | 'en'; auto → browser UI language) ----------------
@@ -34,7 +34,13 @@ const MSG = {
     'stt.GROQ_RATE_LIMIT': 'وصلت إلى حد Groq المجاني. انتظر قليلًا ثم أعد المحاولة.',
     'stt.GROQ_TOO_LARGE': 'الملف أكبر مما يقبله Groq (25 ميغابايت).',
     'stt.GROQ_NETWORK': 'تعذّر الاتصال بـ Groq.',
-    'stt.GROQ_FAILED': 'فشل التفريغ عبر Groq.'
+    'stt.GROQ_FAILED': 'فشل التفريغ عبر Groq.',
+    'stt.GEMINI_NO_KEY': 'أضف مفتاح Gemini الخاص بك أولًا من نافذة الإضافة.',
+    'stt.GEMINI_BAD_KEY': 'رفض Gemini المفتاح. تحقّق منه أو أنشئ مفتاحًا جديدًا من Google AI Studio.',
+    'stt.GEMINI_RATE_LIMIT': 'وصلت إلى حد Gemini المجاني. انتظر قليلًا ثم أعد المحاولة.',
+    'stt.GEMINI_TOO_LARGE': 'الريل أطول مما يقبله Gemini دفعة واحدة.',
+    'stt.GEMINI_NETWORK': 'تعذّر الاتصال بـ Gemini.',
+    'stt.GEMINI_FAILED': 'فشل التفريغ عبر Gemini.'
   },
   en: {
     badge: 'NEW', dlRoot: 'Reels Analysis', noReels: 'No reels to download.', notIg: 'Not from Instagram', noUrl: 'Couldn’t find the video link',
@@ -60,7 +66,13 @@ const MSG = {
     'stt.GROQ_RATE_LIMIT': 'You reached Groq’s free limit. Wait a little, then retry.',
     'stt.GROQ_TOO_LARGE': 'The file is larger than Groq accepts (25 MB).',
     'stt.GROQ_NETWORK': 'Couldn’t reach Groq.',
-    'stt.GROQ_FAILED': 'Transcription through Groq failed.'
+    'stt.GROQ_FAILED': 'Transcription through Groq failed.',
+    'stt.GEMINI_NO_KEY': 'Add your own Gemini key first in the extension popup.',
+    'stt.GEMINI_BAD_KEY': 'Gemini refused the key. Check it or create a new one in Google AI Studio.',
+    'stt.GEMINI_RATE_LIMIT': 'You reached Gemini’s free limit. Wait a little, then retry.',
+    'stt.GEMINI_TOO_LARGE': 'The reel is longer than Gemini accepts in one go.',
+    'stt.GEMINI_NETWORK': 'Couldn’t reach Gemini.',
+    'stt.GEMINI_FAILED': 'Transcription through Gemini failed.'
   }
 };
 let langNow = 'ar';
@@ -98,8 +110,15 @@ function isNewer(remote, local) {
   return false;
 }
 // localOverride: only for testing the banner without touching the manifest
+// Installed from the Chrome Web Store (Chrome adds update_url to the manifest): Chrome updates it on its own, so no
+// GitHub check and no «new version» badge, which would send store users to download a zip by hand.
+const FROM_STORE = !!chrome.runtime.getManifest().update_url;
 async function checkUpdate(localOverride) {
   const local = localOverride || chrome.runtime.getManifest().version;
+  if (FROM_STORE && !localOverride) {
+    try { await chrome.storage.local.remove('ar_update'); await chrome.action.setBadgeText({ text: '' }); } catch (e) { }
+    return { ok: true, newer: false, store: true, version: local };
+  }
   let rel;
   try {
     const res = await fetch(UPDATE_API, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit', cache: 'no-store' });
@@ -123,6 +142,7 @@ async function checkUpdate(localOverride) {
   return { ok: true, newer: false, version: String(tag).replace(/^v/i, '') };
 }
 function scheduleUpdateCheck() {
+  if (FROM_STORE) { checkUpdate().catch(() => {}); return; }   // only clears any old badge
   try { chrome.alarms.create(UPDATE_ALARM, { delayInMinutes: 1, periodInMinutes: 12 * 60 }); } catch (e) { }
   checkUpdate().catch(() => {});
 }
@@ -342,12 +362,12 @@ async function runJob(job) {
 // ---------------- speech-to-text (AR_STT) ----------------
 // The work runs in an offscreen document (src/stt/offscreen.html): a service worker has no AudioContext and no WebGPU
 // in every Chrome version. Jobs run one after another. Settings: chrome.storage.local ar_stt
-// { engine:'local'|'groq', model:'small'|'turbo', language:''|'ar'|…, groqKey }. The key is read here and handed to the
-// offscreen document inside the job message only; it is never logged and never sent anywhere except api.groq.com.
+// { engine:'local'|'groq'|'gemini', model, language:''|'ar'|…, groqKey, geminiKey }. Keys are read here and handed to the
+// offscreen document inside the job message only; never logged, never sent anywhere except api.groq.com / generativelanguage.googleapis.com.
 const STT_DOC = 'src/stt/offscreen.html';
 const STT_IDLE_ALARM = 'ar_stt_idle';
 const STT_IDLE_MIN = 10;                              // close the offscreen document (and free the model's memory) after 10 idle minutes
-const STT_DEFAULTS = { engine: 'local', model: 'turbo', language: '', groqKey: '' };
+const STT_DEFAULTS = { engine: 'local', model: 'turbo', language: '', groqKey: '', geminiKey: '' };
 const STT_REPOS = { small: 'onnx-community/whisper-small', turbo: 'onnx-community/whisper-large-v3-turbo' };
 const sttJobs = new Map();                            // jobId → { tabId, code }
 let sttQueue = Promise.resolve();
@@ -402,18 +422,22 @@ function sttRelay(msg, sender) {
 async function sttStart(msg, sender) {
   await loadLang();
   const s = await sttSettings();
-  const engine = (msg.engine || s.engine) === 'groq' ? 'groq' : 'local';
-  const model = engine === 'groq'
+  const want = msg.engine || s.engine;
+  const engine = want === 'groq' || want === 'gemini' ? want : 'local';
+  const model = engine === 'gemini'
+    ? ((msg.model || s.model) === 'lite' ? 'lite' : 'flash')
+    : engine === 'groq'
     ? ((msg.model || s.model) === 'large' ? 'large' : 'turbo')
     : ((msg.model || s.model) === 'turbo' ? 'turbo' : 'small');
   const language = typeof msg.language === 'string' ? msg.language : (s.language || '');
   const code = typeof msg.code === 'string' ? msg.code : '';
   if (!msg.url && !code) return sttFail('BAD_REQUEST');
   if (engine === 'groq' && !String(s.groqKey || '').trim()) return sttFail('GROQ_NO_KEY');
+  if (engine === 'gemini' && !String(s.geminiKey || '').trim()) return sttFail('GEMINI_NO_KEY');
   const jobId = 'stt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const tabId = sender && sender.tab ? sender.tab.id : null;
   sttJobs.set(jobId, { tabId, code });
-  const run = sttQueue.then(() => sttRun({ jobId, code, story: !!msg.story, url: msg.url || '', engine, model, language, tabId, groqKey: s.groqKey }));
+  const run = sttQueue.then(() => sttRun({ jobId, code, story: !!msg.story, url: msg.url || '', engine, model, language, tabId, groqKey: s.groqKey, geminiKey: s.geminiKey }));
   sttQueue = run.catch(() => {});
   try { return await run; }
   finally { setTimeout(() => sttJobs.delete(jobId), 60 * 1000); }
@@ -434,7 +458,7 @@ async function sttRun(job) {
     try { await ensureDoc(); } catch (e) { return sttFail('OFFSCREEN_FAILED', e); }
     const send = (u) => chrome.runtime.sendMessage({
       target: 'ar-stt-offscreen', type: 'STT_RUN',
-      job: { jobId: job.jobId, code: job.code, url: u, engine: job.engine, model: job.model, language: job.language, groqKey: job.engine === 'groq' ? job.groqKey : '' }
+      job: { jobId: job.jobId, code: job.code, url: u, engine: job.engine, model: job.model, language: job.language, groqKey: job.engine === 'groq' ? job.groqKey : '', geminiKey: job.engine === 'gemini' ? job.geminiKey : '' }
     });
     let r = await send(url);
     if (r && !r.ok && r.error === 'URL_EXPIRED' && job.code) {   // Instagram links expire → one retry with a fresh link
@@ -469,7 +493,7 @@ async function sttCachedFiles() {
 async function sttInfo() {
   const s = await sttSettings();
   const files = await sttCachedFiles();
-  return { ok: true, engine: s.engine, model: s.model, language: s.language, hasKey: !!String(s.groqKey || '').trim(),
+  return { ok: true, engine: s.engine, model: s.model, language: s.language, hasKey: !!String((s.engine === 'gemini' ? s.geminiKey : s.groqKey) || '').trim(),
     cached: { small: files.small >= 2, turbo: files.turbo >= 2 } };
 }
 async function sttClear(model) {                       // delete downloaded weights (one model, or all when model is empty)

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "تحليل الريلز — Reels Analysis",
-  "version": "1.9.17",
+  "version": "1.9.19",
   "description": "Personal Instagram reel research: outlier grid, reel stats, folders, downloads, and full video control.",
   "permissions": [
     "storage",
@@ -96,5 +96,8 @@
       "description": "Open / close the reels grid on this page"
     }
   },
+  "optional_host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
   "homepage_url": "https://aminellkadaoui.github.io/amine-reels/"
 }

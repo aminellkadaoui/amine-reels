@@ -1,9 +1,9 @@
 // Speech-to-text — offscreen document (ES module). background.js opens it and sends
-//   { target:'ar-stt-offscreen', type:'STT_RUN', job:{ jobId, code, url, engine, model, language, groqKey } }
+//   { target:'ar-stt-offscreen', type:'STT_RUN', job:{ jobId, code, url, engine, model, language, groqKey, geminiKey } }
 // and gets back { ok:true, engine, model, lang, text, segments, device?, duration, ms } or { ok:false, error, message }.
 // Progress goes out as chrome.runtime.sendMessage({ type:'AR_STT_PROGRESS', jobId, code, stage, pct }).
 // The Groq key only lives in this message and the Authorization header; it is never logged or stored here.
-import { SttError, decodeTo16k, encodeWav16, groqTranscribe, GROQ_MAX_BYTES, normLang } from './stt-core.js';
+import { SttError, decodeTo16k, encodeWav16, groqTranscribe, GROQ_MAX_BYTES, geminiTranscribe, GEMINI_MAX_INLINE, normLang } from './stt-core.js';
 
 let local = null;                                  // engine-local.js is loaded only when the local engine is used
 const loadLocal = () => (local = local || import('./engine-local.js'));
@@ -37,10 +37,28 @@ async function fetchVideo(job) {
 async function run(job) {
   const t0 = performance.now();
   if (!job || !job.url) throw new SttError('NO_URL', 'No video link');
-  const engine = job.engine === 'groq' ? 'groq' : 'local';
+  const engine = job.engine === 'groq' || job.engine === 'gemini' ? job.engine : 'local';
   const language = normLang(job.language);
   progress(job, 'fetch', 0);
   const blob = await fetchVideo(job);
+
+  if (engine === 'gemini') {
+    let file = blob, mime = blob.type || 'video/mp4', duration = null;
+    if (blob.size > GEMINI_MAX_INLINE) {             // too big to send inline → send only the speech band as 16 kHz WAV
+      progress(job, 'decode', 0);
+      const dec = await decodeTo16k(await blob.arrayBuffer());
+      duration = dec.duration;
+      file = encodeWav16(dec.audio); mime = 'audio/wav';
+      progress(job, 'decode', 100);
+      if (file.size > GEMINI_MAX_INLINE) throw new SttError('GEMINI_TOO_LARGE', 'Audio is longer than Gemini accepts inline');
+    }
+    progress(job, 'transcribe', 0);
+    const model = job.model === 'lite' ? 'lite' : 'flash';
+    const r = await geminiTranscribe({ key: job.geminiKey, file, mime, model, language });
+    progress(job, 'transcribe', 100);
+    return { ok: true, engine: 'gemini', model, lang: r.lang || language, text: r.text, segments: r.segments,
+      duration: duration || r.duration, ms: { total: Math.round(performance.now() - t0) } };
+  }
 
   if (engine === 'groq') {
     let file = blob, filename = (job.code || 'reel') + '.mp4', duration = null;

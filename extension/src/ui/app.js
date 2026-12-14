@@ -408,12 +408,13 @@ input,select{font:inherit;color:inherit}
 .dstat .l{font-size:11px;color:#8A919C;display:inline-flex;align-items:center;gap:3px}
 .dstat .l .ic{width:13px;height:13px}
 .dstat.hot .num{color:#0F6BFF}
-.dacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dacts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .dacts .btn{min-width:0;height:34px;padding:0 2px;gap:4px;font-size:12px}
 .dacts .btn .ic{width:16px;height:16px}
 .dacts{container-type:inline-size}
 .root[dir=ltr] .dacts .btn .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
-@container (max-width:380px){.root[dir=ltr] .dacts .btn .ic{display:none}}
+@container (max-width:420px){.root[dir=ltr] .dacts .btn .ic{display:none}}
+@container (max-width:330px){.dacts .btn .ic{display:none}}
 .dmsg{font-size:12px;color:#8A919C}
 .dmsg.err{color:#F0464E}
 .dock.dark .btn.on{color:#7FB0FF}
@@ -875,7 +876,7 @@ input,select{font:inherit;color:inherit}
       copyBtn.disabled = tsBtn.disabled = !usable(t);
       aiBtn.disabled = !!(t && t.busy);
       langEl.textContent = t && t.ok && t.lang ? String(t.lang).toUpperCase() : '';
-      wrap.title = t && t.ok ? T(t.source === 'whisper' || t.source === 'groq' ? 'app.tx.srcAi' : 'app.tx.srcIg') : '';
+      wrap.title = t && t.ok ? T(t.source === 'whisper' || t.source === 'groq' || t.source === 'gemini' ? 'app.tx.srcAi' : 'app.tx.srcIg') : '';
       if (!t) { body.className = 'txbody muted'; body.textContent = T('app.tx.loading'); return; }
       if (t.busy) { body.className = 'txbody muted'; body.textContent = t.stage ? T('stt.stage.' + t.stage, { p: t.pct || 0 }) : T('app.tx.loading'); return; }
       if (t.aiErr) body.appendChild(el('div', { class: 'err', text: t.aiErr }));
@@ -900,7 +901,7 @@ input,select{font:inherit;color:inherit}
     if (!transcripts[k]) {
       dataCall('getTranscript', reel.code || reel.url).then(function (t) {
         var cur = transcripts[k];
-        if (cur && (cur.busy || cur.source === 'whisper' || cur.source === 'groq')) return; // our own transcription started or finished first: keep it
+        if (cur && (cur.busy || cur.source === 'whisper' || cur.source === 'groq' || cur.source === 'gemini')) return; // our own transcription started or finished first: keep it
         transcripts[k] = t || { ok: false, reason: T('app.tx.empty') };
         attachTranscriptIfSaved(reel, transcripts[k]);
         if (wrap.isConnected) paint();
@@ -934,7 +935,7 @@ input,select{font:inherit;color:inherit}
         if (chrome.runtime.lastError || !r) { fail(T('stt.err.OFFSCREEN_FAILED')); return; }
         if (!r.ok) { fail(r.message || T('stt.err.' + (r.error || 'TRANSCRIBE_FAILED'))); return; }
         if (code) delete sttJobs[code];
-        transcripts[k] = { ok: true, text: r.text || '', segments: r.segments || [], lang: r.lang || '', source: r.engine === 'groq' ? 'groq' : 'whisper' };
+        transcripts[k] = { ok: true, text: r.text || '', segments: r.segments || [], lang: r.lang || '', source: r.engine === 'groq' || r.engine === 'gemini' ? r.engine : 'whisper' };
         attachTranscriptIfSaved(reel, transcripts[k]);
         txRepaint(k);
       });
@@ -958,6 +959,24 @@ input,select{font:inherit;color:inherit}
     }
   }
 
+  // the reel's public address, ready to paste anywhere; the button says «نُسخ الرابط» for a moment
+  function reelLink(r) {
+    if (r.url) return r.url;
+    if (r.code) return 'https://www.instagram.com/reel/' + r.code + '/';
+    return location.href;
+  }
+  function linkButton(r, short) {
+    var label = short ? T('app.link') : T('app.copyLink');
+    var b = btn('link-simple', label, function () {
+      copyText(reelLink(r)).then(function () {
+        var l = b.querySelector('.lbl'); if (l) l.textContent = T('app.linkCopied');
+        b.title = T('app.linkCopied');
+        setTimeout(function () { if (l) l.textContent = label; b.title = T('app.copyLink'); }, 1500);
+      });
+    }, null, T('app.copyLink'));
+    return b;
+  }
+
   function actionButtons(reel, opts) {
     var sb = el('button', { type: 'button', class: 'btn', onclick: function () { toggleSave(reel); } });
     paintSave(sb, reel);
@@ -973,7 +992,7 @@ input,select{font:inherit;color:inherit}
       slot.textContent = ''; slot.__k = 'f'; slot.appendChild(folderMenu(reel));
     });
     var dlBtn = btn('download-simple', opts.short ? T('app.download') : T('app.downloadClip'), function () { downloadReel(reel, msgEl); });
-    return el('div', { class: 'actions' }, [sb, folderBtn, dlBtn, txBtn, openBtn, msgEl, slot]);
+    return el('div', { class: 'actions' }, [sb, folderBtn, dlBtn, txBtn, linkButton(reel, opts.short), openBtn, msgEl, slot]);
   }
 
   // ---------------------------------------------------------------- viewer
@@ -1282,6 +1301,11 @@ input,select{font:inherit;color:inherit}
   // the post's side column next to the video (header / comments / actions), if Instagram shows one
   function findColumn(video) {
     if (!video) return null;
+    // Only a single post / reel has a details column (a post window, or /p/… /reel/… opened as a page). On the /reels/
+    // feed (its address becomes /reels/<code>/ while scrolling) the column beside the reel is Instagram's search or
+    // notifications drawer: never dock inside it.
+    var inDlg = video.closest && video.closest('[role="dialog"]');
+    if (!inDlg && !/^\/(?:[^/]+\/)?(?:p|reel)\/[^/]+/.test(location.pathname)) return null;
     var vb = video.getBoundingClientRect(), n = video;
     for (var i = 0; i < 30 && n.parentElement; i++) {
       var p = n.parentElement, pb = p.getBoundingClientRect();
@@ -1361,6 +1385,19 @@ input,select{font:inherit;color:inherit}
     }
     return surfaceOf(col);
   }
+  // Home feed post: the block holding the video whose next sibling is Instagram's action row (like, comment, share, save).
+  function feedMedia(v) {
+    if (!v || location.pathname !== '/' || (v.closest && v.closest('[role="dialog"]'))) return null;
+    var art = v.closest && v.closest('article');
+    if (!art) return null;
+    var vw = v.getBoundingClientRect().width;
+    for (var n = v, i = 0; n && n !== art && i < 30; n = n.parentElement, i++) {
+      var sib = n.nextElementSibling;
+      while (sib && sib.id === 'amine-reels-dock') sib = sib.nextElementSibling;
+      if (sib && n.getBoundingClientRect().width >= vw * 0.9 && sib.querySelectorAll('svg').length >= 3) return n;
+    }
+    return null;
+  }
   function ensureDockHost() {
     if (!dockHost) {
       dockHost = document.createElement('div');
@@ -1376,6 +1413,18 @@ input,select{font:inherit;color:inherit}
   function placeDock() {
     if (!dockEl || !dockHost) return;
     var v = dockVideo && dockVideo.isConnected ? dockVideo : mostVisibleVideo();
+    // Home feed: inside the post itself, right under the video and above Instagram's like / comment row, as wide as the
+    // post. It scrolls with the post like Instagram's own rows; never a floating box over other posts or Instagram's popups.
+    var media = feedMedia(v);
+    if (media) {
+      if (media.nextSibling !== dockHost) media.parentNode.insertBefore(dockHost, media.nextSibling);
+      var fc = paintedNear(media.getBoundingClientRect()) || surfaceOf(media.parentNode);
+      dockHost.style.cssText = 'display:block;position:relative;flex:none;width:100%;';
+      dockEl.className = dockEl.className.replace(/\bside\b/g, '').trim();
+      dockEl.style.cssText = 'padding-left:0;padding-right:0;border-bottom:0';
+      if (fc) { dockRoot.style.setProperty('--w', fc); dockRoot.style.setProperty('--bg', fc); }
+      return;
+    }
     var col = findColumn(v);
     if (col && performance.now() < 5000) return;   // first page still hydrating: dock it a moment later (pollReel repeats)
     if (col) {
@@ -1398,16 +1447,35 @@ input,select{font:inherit;color:inherit}
     if (dockHost.parentNode !== document.body) document.body.appendChild(dockHost);
     dockHost.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:2147482000;';
     if (!/\bside\b/.test(dockEl.className)) dockEl.className += ' side';
-    var b = v.getBoundingClientRect(), W = 300, gap = 84;
-    // Never cover the reel or Instagram's own buttons (up/down arrows at the far left, like/comment column beside the reel).
-    // Order: right side → above the reel → left side (clear of Instagram's columns) → right side, narrower.
-    var H = dockEl.offsetHeight || 180, spR = innerWidth - b.right - 24, x, y = Math.max(8, b.top), w = W;
-    if (spR >= W + 16) x = b.right + Math.min(gap, spR - W);
-    else if (b.top - 64 >= H + 12) { x = b.left + (b.width - W) / 2; y = b.top - H - 12; }
-    else if (b.left - 120 - W >= 96) x = b.left - 120 - W;
-    else if (spR >= 280) { w = spR; x = innerWidth - 16 - w; }       // narrower: its buttons no longer fit
-    else { dockEl.style.cssText = 'display:none'; return; }          // no free space at all: never on top of the reel
-    if (x < 8) x = 8; if (x + w > innerWidth - 8) x = innerWidth - 8 - w;
+    // Free space = what Instagram really leaves empty in the panel's band: its menu column, the like / comment column, the
+    // up / down arrows and the messages pill are all obstacles. Never measured to the window edge (that put it on the menu).
+    var b = v.getBoundingClientRect(), W = 300, MIN = 260, M = 20;
+    var H = dockEl.offsetHeight || 180, y = Math.max(8, b.top), y2 = y + H;
+    var occ = [[b.left, b.right]];
+    var els = document.querySelectorAll('a[href],button,[role="button"],[role="link"],input,textarea,svg,img,video');
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (dockHost.contains(e)) continue;
+      var r = e.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.width > innerWidth * 0.6) continue;   // invisible, or a page-wide wrapper link
+      if (r.bottom <= y - 8 || r.top >= y2 + 8 || r.right <= 0 || r.left >= innerWidth) continue;
+      occ.push([r.left, r.right]);
+    }
+    occ.sort(function (a, c) { return a[0] - c[0]; });
+    var gaps = [], from = 0;
+    occ.forEach(function (o) { if (o[0] > from) gaps.push([from, o[0]]); if (o[1] > from) from = o[1]; });
+    if (innerWidth > from) gaps.push([from, innerWidth]);
+    // widest free gap that fits; on a tie the one next to the reel
+    var best = null;
+    gaps.forEach(function (g) {
+      var gw = g[1] - g[0] - 2 * M;
+      if (gw < MIN) return;
+      var near = Math.min(Math.abs(g[1] - b.left), Math.abs(g[0] - b.right));
+      if (!best || gw > best.w + 40 || (Math.abs(gw - best.w) <= 40 && near < best.near)) best = { g: g, w: gw, near: near };
+    });
+    if (!best) { dockEl.style.cssText = 'display:none'; return; }   // no free space: never on top of the reel or Instagram's buttons
+    var w = Math.min(W, best.w), g = best.g, x;
+    x = g[1] <= b.left + 1 ? g[1] - M - w : g[0] + M;   // left of the reel: hug its right edge; else hug the left edge
     dockEl.style.cssText = 'left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;width:' + Math.round(w) + 'px;';
   }
   function trackDock() {
@@ -1450,7 +1518,8 @@ input,select{font:inherit;color:inherit}
         sb,
         btn('folder-simple', T('app.folder'), function () { toggleSlot('f', builders.f); }),
         btn('waveform', T('app.d.text'), function () { toggleSlot('t', builders.t); }),
-        btn('download-simple', T('app.download'), function () { downloadReel(r, msgEl); })
+        btn('download-simple', T('app.download'), function () { downloadReel(r, msgEl); }),
+        linkButton(r, true)
       ]));
       kids.push(msgEl, slot);
       if (keepSlot && builders[keepSlot]) toggleSlot(keepSlot, builders[keepSlot]); else cardSlot = '';
