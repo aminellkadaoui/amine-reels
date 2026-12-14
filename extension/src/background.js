@@ -461,7 +461,7 @@ async function sttRun(job) {
       job: { jobId: job.jobId, code: job.code, url: u, engine: job.engine, model: job.model, language: job.language, groqKey: job.engine === 'groq' ? job.groqKey : '', geminiKey: job.engine === 'gemini' ? job.geminiKey : '' }
     });
     let r = await send(url);
-    if (r && !r.ok && r.error === 'URL_EXPIRED' && job.code) {   // Instagram links expire → one retry with a fresh link
+    if (r && !r.ok && (r.error === 'URL_EXPIRED' || r.error === 'FETCH_FAILED') && job.code) {   // stale or expired link → one retry with a fresh link from the page
       const fresh = await freshUrl(ctx, { code: job.code, story: job.story });
       if (fresh.url && fresh.url !== url) r = await send(fresh.url);
     }

@@ -933,7 +933,7 @@ input,select{font:inherit;color:inherit}
     try {
       chrome.runtime.sendMessage({ type: 'AR_STT', code: code, url: reel.videoUrl || undefined }, function (r) {
         if (chrome.runtime.lastError || !r) { fail(T('stt.err.OFFSCREEN_FAILED')); return; }
-        if (!r.ok) { fail(r.message || T('stt.err.' + (r.error || 'TRANSCRIBE_FAILED'))); return; }
+        if (!r.ok) { fail((r.message || T('stt.err.' + (r.error || 'TRANSCRIBE_FAILED'))) + (r.detail && /FETCH|GEMINI|GROQ|TRANSCRIBE/.test(r.error || '') ? ' (' + r.detail + ')' : '')); return; }
         if (code) delete sttJobs[code];
         transcripts[k] = { ok: true, text: r.text || '', segments: r.segments || [], lang: r.lang || '', source: r.engine === 'groq' || r.engine === 'gemini' ? r.engine : 'whisper' };
         attachTranscriptIfSaved(reel, transcripts[k]);
