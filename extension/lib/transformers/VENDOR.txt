@@ -5,7 +5,11 @@ transformers.min.js
   package : @huggingface/transformers 4.3.2 (dist/transformers.min.js, browser bundle that already contains onnxruntime-web)
   source  : https://registry.npmjs.org/@huggingface/transformers/-/transformers-4.3.2.tgz
   npm integrity (tarball) sha512-V3+dqf3iWlRYJ9I9GreM3zGQd0lAXnnoPeddmkOQYWAEE4l/+Fi6p7tx/qVUJlKQgLXGim2W76rTOzz+eC0i7g==  (checked)
-  file sha256 8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb
+  original sha256 8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb
+  shipped  sha256 e996556f63902283f80adfe8895137e5cbcc097719961f3705d6262f3f464322
+  changed : 1) the default wasmPaths pointed at a public CDN; it now points at this folder (import.meta.url).
+               Chrome Web Store flagged that line as remotely hosted code (Blue Argon, Dec 2026), even though it never ran.
+            2) three spellings of an internal model class name (Mistral3_For...), no effect on behaviour.
   license : Apache-2.0 (LICENSE-transformers.txt)
 
 ort-wasm-simd-threaded.asyncify.mjs / .wasm
@@ -18,3 +22,4 @@ ort-wasm-simd-threaded.asyncify.mjs / .wasm
 
 To update: download both tarballs into an empty folder, check the npm integrity values, and copy the same four files.
 The ORT version must match the one bundled in transformers.min.js (search the file for "ONNX Runtime Web v").
+After every update, redo change 1: the new file will contain the CDN address again. store/package.zsh stops if it finds one.
